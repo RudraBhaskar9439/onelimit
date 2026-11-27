@@ -4,11 +4,21 @@ pragma solidity ^0.8.30;
 import {TradingVault} from "../src/TradingVault.sol";
 import {IToken, IExactInputSwap} from "../src/TradeInterfaces.sol";
 import {DemoToken} from "./fixtures/DemoToken.sol";
+import {OmniPayer} from "../src/Omni.sol";
 
 interface Vm {
+    struct Log {
+        bytes32[] topics;
+        bytes data;
+        address emitter;
+    }
+
     function prank(address sender) external;
     function expectRevert(bytes4 selector) external;
     function warp(uint256 timestamp) external;
+    function chainId(uint256 chainId_) external;
+    function recordLogs() external;
+    function getRecordedLogs() external returns (Log[] memory);
 }
 
 contract MockSwap is IExactInputSwap {
@@ -50,7 +60,18 @@ contract TradingVaultTest {
         adapter = new MockSwap(IToken(address(usdc)), IToken(address(weth)));
         require(weth.transfer(address(adapter), 2 ether), "fund swap");
         vault = new TradingVault(
-            TradingVault.Config(address(this), AGENT, IToken(address(usdc)), IToken(address(weth)), adapter, 300e6)
+            TradingVault.Config({
+                owner: address(this),
+                agent: AGENT,
+                input: IToken(address(usdc)),
+                output: IToken(address(weth)),
+                adapter: adapter,
+                initialAllowance: 300e6,
+                budgetId: keccak256("budget"),
+                peerChain: 1301,
+                proxy: address(0x123),
+                coordinator: address(0x234)
+            })
         );
         usdc.approve(address(vault), 500e6);
     }
@@ -123,14 +144,14 @@ contract TradingVaultTest {
 
     function testOnlyOwnerCanWithdrawAndOnlyAgentCanTrade() public {
         vault.deposit(500e6);
-        vm.expectRevert(TradingVault.Unauthorized.selector);
+        vm.expectRevert(OmniPayer.Unauthorized.selector);
         vm.prank(AGENT);
         vault.withdraw(1);
-        vm.expectRevert(TradingVault.Unauthorized.selector);
+        vm.expectRevert(OmniPayer.Unauthorized.selector);
         vm.prank(STRANGER);
         vault.submitOrder(ORDER, 1e6, 1, uint64(block.timestamp + 10));
         _submit(100e6);
-        vm.expectRevert(TradingVault.Unauthorized.selector);
+        vm.expectRevert(OmniPayer.Unauthorized.selector);
         vm.prank(STRANGER);
         vault.executeOrder(ORDER);
         vault.withdraw(100e6);

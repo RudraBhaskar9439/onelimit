@@ -2,10 +2,10 @@
 pragma solidity ^0.8.30;
 
 import {IToken, IExactInputSwap} from "./TradeInterfaces.sol";
+import {OmniReceiver} from "./Omni.sol";
+import {Quota} from "./Quota.sol";
 
-contract TradingVault {
-    error Unauthorized();
-    error InvalidConfiguration();
+contract TradingVault is OmniReceiver {
     error InvalidOrder();
     error ExpiredOrder();
     error InsufficientAllowance();
@@ -13,10 +13,17 @@ contract TradingVault {
     error SwapAmountsMismatch();
     error TokenTransferFailed();
     error ReentrantCall();
+    error InvalidTransfer();
+    error PendingTransfer();
+    error NoShortfall();
+
     event VaultFunded(uint256 amount);
     event VaultWithdrawn(uint256 amount);
     event OrderSubmitted(bytes32 indexed orderId, uint256 amountIn, uint256 minimumOut, uint64 deadline);
     event OrderFilled(bytes32 indexed orderId, uint256 amountIn, uint256 amountOut, uint256 remaining);
+    event BudgetRequested(bytes32 indexed transferId, Quota.Move move);
+    event BudgetDecided(bytes32 indexed transferId, Quota.Outcome outcome);
+    event BudgetApplied(bytes32 indexed transferId, Quota.Outcome outcome);
 
     struct Config {
         address owner;
@@ -25,6 +32,10 @@ contract TradingVault {
         IToken output;
         IExactInputSwap adapter;
         uint128 initialAllowance;
+        bytes32 budgetId;
+        uint256 peerChain;
+        address proxy;
+        address coordinator;
     }
 
     struct Order {
@@ -39,16 +50,26 @@ contract TradingVault {
     IToken public immutable input;
     IToken public immutable output;
     IExactInputSwap public immutable adapter;
+    bytes32 public immutable budgetId;
+    uint256 public immutable chain;
+    uint256 public immutable peerChain;
+    address public peerVault;
     uint256 public available;
     uint256 public spent;
+    bytes32 public pendingTransfer;
     mapping(bytes32 => Order) public orders;
+    mapping(bytes32 => Quota.Outcome) public sourceDecisions;
+    mapping(bytes32 => Quota.Outcome) public destinationDecisions;
+    mapping(bytes32 => Quota.Move) private requests;
+    uint64 private nextNonce;
     bool private entered;
 
-    constructor(Config memory config) {
+    constructor(Config memory config) OmniReceiver(config.proxy, config.coordinator) {
         if (
             config.owner == address(0) || config.agent == address(0) || address(config.input).code.length == 0
                 || address(config.output).code.length == 0 || address(config.input) == address(config.output)
-                || address(config.adapter).code.length == 0
+                || address(config.adapter).code.length == 0 || config.budgetId == bytes32(0) || config.peerChain == 0
+                || config.peerChain == block.chainid
         ) revert InvalidConfiguration();
         owner = config.owner;
         agent = config.agent;
@@ -56,6 +77,9 @@ contract TradingVault {
         output = config.output;
         adapter = config.adapter;
         available = config.initialAllowance;
+        budgetId = config.budgetId;
+        chain = block.chainid;
+        peerChain = config.peerChain;
     }
 
     modifier onlyOwner() {
@@ -73,6 +97,11 @@ contract TradingVault {
         entered = true;
         _;
         entered = false;
+    }
+
+    function linkPeer(address peer) external onlyOwner {
+        if (peer == address(0) || peerVault != address(0)) revert InvalidConfiguration();
+        peerVault = peer;
     }
 
     function deposit(uint256 amount) external onlyOwner nonReentrant {
@@ -112,11 +141,96 @@ contract TradingVault {
         if (!input.approve(address(adapter), 0)) revert TokenTransferFailed();
 
         uint256 outputAfter = output.balanceOf(owner);
-        if (input.balanceOf(address(this)) != inputBefore - amountIn || outputAfter < outputBefore + order.minimumOut) {
+        if (
+            input.balanceOf(address(this)) != inputBefore - amountIn || outputAfter < outputBefore
+                || outputAfter - outputBefore < order.minimumOut
+        ) {
             revert SwapAmountsMismatch();
         }
         amountOut = outputAfter - outputBefore;
         emit OrderFilled(orderId, amountIn, amountOut, available);
+    }
+
+    function requestQuota(bytes32 orderId) external onlyAgent returns (bytes32 transferId) {
+        if (peerVault == address(0)) revert InvalidConfiguration();
+        if (pendingTransfer != bytes32(0)) revert PendingTransfer();
+        Order storage order = _openOrder(orderId);
+        if (available >= order.amountIn) revert NoShortfall();
+
+        Quota.Move memory move = Quota.Move({
+            budgetId: budgetId,
+            sourceChain: peerChain,
+            destinationChain: chain,
+            sourceVault: peerVault,
+            destinationVault: address(this),
+            orderId: orderId,
+            amount: uint128(order.amountIn - available),
+            deadline: order.deadline,
+            nonce: ++nextNonce
+        });
+        transferId = Quota.id(move);
+        requests[transferId] = move;
+        pendingTransfer = transferId;
+        emit BudgetRequested(transferId, move);
+    }
+
+    function requestedMove(bytes32 transferId) external view returns (Quota.Move memory) {
+        return requests[transferId];
+    }
+
+    function releaseQuota(address sender, Quota.Move calldata move) external onlyCallback(sender) nonReentrant {
+        if (
+            peerVault == address(0) || move.budgetId != budgetId || move.sourceVault != address(this)
+                || move.destinationVault != peerVault || move.sourceChain != chain || move.destinationChain != peerChain
+                || move.amount == 0 || move.nonce == 0 || move.orderId == bytes32(0)
+        ) revert InvalidTransfer();
+
+        bytes32 transferId = Quota.id(move);
+        if (sourceDecisions[transferId] != Quota.Outcome.Unset) return;
+
+        Quota.Outcome outcome = Quota.Outcome.Denied;
+        if (block.timestamp < move.deadline && available >= move.amount) {
+            available -= move.amount;
+            outcome = Quota.Outcome.Released;
+        }
+        sourceDecisions[transferId] = outcome;
+        emit BudgetDecided(transferId, outcome);
+    }
+
+    function applyQuota(address sender, bytes32 transferId, Quota.Outcome outcome)
+        external
+        onlyCallback(sender)
+        nonReentrant
+    {
+        if (outcome == Quota.Outcome.Unset) revert InvalidTransfer();
+        Quota.Outcome previous = destinationDecisions[transferId];
+        if (previous != Quota.Outcome.Unset) {
+            if (previous != outcome) revert InvalidTransfer();
+            return;
+        }
+        if (transferId == bytes32(0) || pendingTransfer != transferId) revert InvalidTransfer();
+
+        delete pendingTransfer;
+        destinationDecisions[transferId] = outcome;
+        if (outcome == Quota.Outcome.Released) available += requests[transferId].amount;
+        emit BudgetApplied(transferId, outcome);
+    }
+
+    function announceRequest(bytes32 transferId) external {
+        if (transferId == bytes32(0) || transferId != pendingTransfer) revert InvalidTransfer();
+        emit BudgetRequested(transferId, requests[transferId]);
+    }
+
+    function announceDecision(bytes32 transferId) external {
+        Quota.Outcome outcome = sourceDecisions[transferId];
+        if (outcome == Quota.Outcome.Unset) revert InvalidTransfer();
+        emit BudgetDecided(transferId, outcome);
+    }
+
+    function announceApplied(bytes32 transferId) external {
+        Quota.Outcome outcome = destinationDecisions[transferId];
+        if (outcome == Quota.Outcome.Unset) revert InvalidTransfer();
+        emit BudgetApplied(transferId, outcome);
     }
 
     function _openOrder(bytes32 orderId) internal view returns (Order storage order) {
