@@ -3,6 +3,8 @@
 **Track** · Every Second Counts
 **Pitch** · OneLimit gives a trading agent one budget across Base and Unichain. Reactive moves unused allowance in time to fill a quote while each chain enforces its share of the cap.
 
+[Watch the 40-second local rehearsal](media/OneLimit-Local-Rehearsal.mp4). It uses the two recorded Anvil races and labels the simulated Reactive delivery. In the app, choose **Local proof** to inspect the verified receipt summary for both outcomes.
+
 ## Before recording
 
 - [ ] Run preflight with a funded testnet wallet on all three networks.

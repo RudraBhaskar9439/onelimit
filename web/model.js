@@ -22,6 +22,35 @@ export const scenarioNames = {
   base: 'Base trade fills first',
 };
 
+export function localProof(data) {
+  const routes = { 84532: 'base', 1301: 'unichain', 5318007: 'lasna' };
+  if (data.schemaVersion !== 1 || data.transport !== 'anvil-omni' || BigInt(data.budget) !== CAP || data.trials.length !== 2
+      || !['base-wins', 'unichain-wins'].every((label) => data.trials.some((trial) => trial.label === label))) {
+    throw new Error('The local proof file has an unexpected format.');
+  }
+  return Object.fromEntries(data.trials.map((trial) => {
+    const winner = trial.label === 'unichain-wins' ? 'unichain' : 'base';
+    if (!trial.verified.finalized || trial.verified.receiptCount !== trial.timeline.length
+        || trial.status !== (winner === 'unichain' ? 'filled' : 'source-denied')) {
+      throw new Error('The local proof file is incomplete.');
+    }
+    const budget = Object.fromEntries(Object.entries(trial.budget).map(([chain, { available, spent }]) => (
+      [chain, { available: BigInt(available), spent: BigInt(spent) }]
+    )));
+    if (inTransit(budget) !== 0n) throw new Error('The recorded spending cap does not reconcile.');
+    const events = trial.timeline.map((point) => ({
+      id: point.hash,
+      chain: routes[point.chain],
+      title: point.phase === 'Credit applied' ? winner === 'unichain' ? 'Allowance credited and order filled' : 'Destination recorded the denial' : point.phase,
+      detail: `Block ${point.block}`,
+      hash: point.hash,
+      status: point.phase.includes('filled') || point.phase === 'Credit applied' && winner === 'unichain'
+        ? 'good' : point.phase === 'Credit applied' ? 'stop' : 'neutral',
+    }));
+    return [winner, { budget, events, trial }];
+  }));
+}
+
 export function demoSteps(winner) {
   const requested = { chain: 'unichain', title: 'Unichain requested 200 USDC', detail: 'The 400 USDC order needs more allowance.', status: 'neutral' };
   if (winner === 'base') {

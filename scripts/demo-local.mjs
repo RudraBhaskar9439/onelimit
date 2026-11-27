@@ -6,6 +6,7 @@ import { ContractFunctionRevertedError } from 'viem';
 import { createClients, networks, unit } from './networks.mjs';
 import { artifact, confirmed, deploySuite, writeJSON, orderId } from './contracts.mjs';
 import { runTrial } from './benchmark.mjs';
+import { captureEvidence } from './evidence.mjs';
 import {
   assertBudget, baseMinimum, chainPoint, eventFrom, getBudget, sendOrder, simulateOptedInTransport, unichainMinimum,
 } from './receipts.mjs';
@@ -102,11 +103,13 @@ async function runRace(clients, traderClients, manifest, baseWins) {
   if (!rejected) throw new Error('Competing order should have been rejected by the shared cap');
   const budget = await getBudget(clients, manifest);
   assertBudget(budget);
-  return {
+  const trial = {
     label, transferId: request.args.transferId, orderId: requested.id, filled: Boolean(fill),
-    losingSide, rejected, budget, timeline: points,
+    status: baseWins ? 'source-denied' : 'filled', losingSide, rejected, budget, timeline: points,
     amountOut: fill?.args.amountOut ?? 0n,
   };
+  const { verified, receipts } = await captureEvidence(clients, manifest, trial);
+  return { ...trial, verified, receipts };
 }
 
 async function main() {
@@ -125,8 +128,15 @@ async function main() {
   const baseWins = await runRace(clients, traderClients, manifest, true);
   await writeJSON('results/local-demo.json', {
     schemaVersion: 1, transport: 'anvil-omni', provenance: 'Three local Anvil chains, canonical Uniswap v4 PoolManager, simulated Reactive delivery',
+    budget: manifest.cap, generatedAt: new Date().toISOString(),
     trials: [uniWins, baseWins],
   });
+  if (process.argv.includes('--web-proof')) {
+    await writeJSON('public/local-proof.json', {
+      schemaVersion: 1, transport: 'anvil-omni', budget: manifest.cap,
+      trials: [uniWins, baseWins].map(({ receipts, ...trial }) => trial),
+    });
+  }
   console.table([uniWins, baseWins].map((trial) => ({
     scenario: trial.label, baseSpent: trial.budget.base.spent / unit, unichainSpent: trial.budget.unichain.spent / unit,
     rejected: trial.losingSide, cap: '500 USDC',
@@ -139,7 +149,10 @@ async function main() {
     });
     const dataset = [];
     for (const [index, transport] of ['fixed', 'keeper'].entries()) {
-      dataset.push(await runTrial({ clients, agentClients: traderClients, manifest: { ...keeper, transport }, quoteSeconds: 30, index }));
+      const control = { ...keeper, transport };
+      const trial = await runTrial({ clients, agentClients: traderClients, manifest: control, quoteSeconds: 30, index });
+      const { verified } = await captureEvidence(clients, control, trial);
+      dataset.push({ ...trial, verified });
     }
     if (dataset[0].status !== 'fixed-cap-denied' || dataset[1].status !== 'filled') {
       throw new Error('Local controls returned unexpected outcomes');

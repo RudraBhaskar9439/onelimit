@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "transport": "anvil-omni",
+  "budget": "500000000",
+  "trials": [
+    {
+      "label": "unichain-wins",
+      "transferId": "0x0f4610a821e5d0f7d98781165122582f3d20794e0eb8e07d839951c92d676770",
+      "orderId": "0x38e8f1fc6af02db06e545728f11fb56cf76f60985233c7758d85281eef7c6249",
+      "filled": true,
+      "status": "filled",
+      "losingSide": "base",
+      "rejected": true,
+      "budget": {
+        "base": {
+          "available": "100000000",
+          "spent": "0"
+        },
+        "unichain": {
+          "available": "0",
+          "spent": "400000000"
+        }
+      },
+      "timeline": [
+        {
+          "phase": "Order requested",
+          "chain": 1301,
+          "hash": "0xc11718e94df9f937e33e6084fcb846037eeb585f30462b453c17ce6cea649cec",
+          "block": "17",
+          "blockHash": "0xb3eb3e17e37fc68cd1684ae0aba047ccab4df5aca8a97b9cadd697ed016ec643",
+          "timestamp": 1795806916,
+          "elapsedMs": 9,
+          "gasUsed": "279841",
+          "gasCostWei": "316627208739724"
+        },
+        {
+          "phase": "Lasna reaction (simulated delivery)",
+          "chain": 5318007,
+          "hash": "0x7f907093c7466b11e29de2d6d03fa4dda58d5074269bfa16ec4aadb7874c7fa8",
+          "block": "4",
+          "blockHash": "0xa7e207d09bb0d77c0cf05e1ee65a0605aa59d6f1985f4cd2455a7973b7389a59",
+          "timestamp": 1795806916,
+          "elapsedMs": 16,
+          "gasUsed": "249035",
+          "gasCostWei": "418397193974135"
+        },
+        {
+          "phase": "Source decided",
+          "chain": 84532,
+          "hash": "0x5eabc75e381f28a3a628ac391e6cb64d3874f935c394ee7bb5c3bd75f10e172e",
+          "block": "17",
+          "blockHash": "0x0d86c413dc5be67eda3c03081c8797a9638aae2cf8bdef0b9ce048278ae768a2",
+          "timestamp": 1795806916,
+          "elapsedMs": 23,
+          "gasUsed": "68984",
+          "gasCostWei": "78052219217816"
+        },
+        {
+          "phase": "Lasna reaction (simulated delivery)",
+          "chain": 5318007,
+          "hash": "0x01a81cf1b7ef9db59179d5f76fa4c16a0e50c6d6695063359bb53288c06cd4bb",
+          "block": "5",
+          "blockHash": "0x1b9bb69cd941d6915e837e5058b57a2be1b9c16b715c65a1f3a9d81a7355902e",
+          "timestamp": 1795806916,
+          "elapsedMs": 33,
+          "gasUsed": "76657",
+          "gasCostWei": "122381059198860"
+        },
+        {
+          "phase": "Credit applied",
+          "chain": 1301,
+          "hash": "0x531ac295dec7ec20c25126ed7a37cb82c5fda47a0fcb0eb1b246c57ed2236b71",
+          "block": "18",
+          "blockHash": "0xf30f44a51ca923a06f8ad00bfb984816487a5be5ef01b47cbe8e19d434557bca",
+          "timestamp": 1795806916,
+          "elapsedMs": 39,
+          "gasUsed": "201593",
+          "gasCostWei": "224842472932203"
+        },
+        {
+          "phase": "Lasna reaction (simulated delivery)",
+          "chain": 5318007,
+          "hash": "0x97683715d62d772673357192218245f373bfafd5764e6e3831bd8c0aab5edb94",
+          "block": "6",
+          "blockHash": "0xbf588dadc9adac50f2c41841127476e7a5ac48feb391f5321294cbf45e40fa43",
+          "timestamp": 1795806916,
+          "elapsedMs": 47,
+          "gasUsed": "44758",
+          "gasCostWei": "68134992265886"
+        }
+      ],
+      "amountOut": "197637578927178075",
+      "verified": {
+        "receiptCount": 6,
+        "finalized": true,
+        "poolSwap": {
+          "hash": "0x531ac295dec7ec20c25126ed7a37cb82c5fda47a0fcb0eb1b246c57ed2236b71",
+          "amountIn": "400000000",
+          "amountOut": "197637578927178075"
+        },
+        "request": "0xc11718e94df9f937e33e6084fcb846037eeb585f30462b453c17ce6cea649cec",
+        "release": "0x5eabc75e381f28a3a628ac391e6cb64d3874f935c394ee7bb5c3bd75f10e172e",
+        "credit": "0x531ac295dec7ec20c25126ed7a37cb82c5fda47a0fcb0eb1b246c57ed2236b71",
+        "outcome": 1
+      }
+    },
+    {
+      "label": "base-wins",
+      "transferId": "0x21e9e896d1e81063be785b81f15c712746df1c37eea8887cc9234fad2b447405",
+      "orderId": "0x05da6a61dcdc8e8f3abec83f9ac4072191d9ba7b7409ecd322f7452bb4174f44",
+      "filled": false,
+      "status": "source-denied",
+      "losingSide": "unichain",
+      "rejected": true,
+      "budget": {
+        "base": {
+          "available": "0",
+          "spent": "300000000"
+        },
+        "unichain": {
+          "available": "200000000",
+          "spent": "0"
+        }
+      },
+      "timeline": [
+        {
+          "phase": "Order requested",
+          "chain": 1301,
+          "hash": "0x037fa008e790ddaf0a4d3a2cff29b6850ff1a37cf256f6f87e0ca85851998742",
+          "block": "17",
+          "blockHash": "0xe3ae1fb6b9bce207d5b774ff59eb80d00024cfca965cc283e89231d57871d40e",
+          "timestamp": 1795806916,
+          "elapsedMs": 8,
+          "gasUsed": "279841",
+          "gasCostWei": "308134721959061"
+        },
+        {
+          "phase": "Base trade filled",
+          "chain": 84532,
+          "hash": "0xfec7c23f8592892c5f1dae9a8c0eaad494c9f47faf9191fabf8cbc202a16c85a",
+          "block": "17",
+          "blockHash": "0x07f180c055799a98fb930384196d2c02d24717a2b63c1db31f8530ea9e5491e2",
+          "timestamp": 1795806916,
+          "elapsedMs": 16,
+          "gasUsed": "206968",
+          "gasCostWei": "230789556089232"
+        },
+        {
+          "phase": "Lasna reaction (simulated delivery)",
+          "chain": 5318007,
+          "hash": "0x8837fd6a77a1debbcdc56ffb583354ea5271bf5c74b9c87e037815df7d82021f",
+          "block": "4",
+          "blockHash": "0x34c75a2967d6e4aa639cd4cf28d97b769bb36416653e597bec033d106006b01a",
+          "timestamp": 1795806916,
+          "elapsedMs": 24,
+          "gasUsed": "249023",
+          "gasCostWei": "362877594582128"
+        },
+        {
+          "phase": "Source decided",
+          "chain": 84532,
+          "hash": "0x7116b612b462342dc031f995dc47c4994d70ee58cf1c706b67a6331693816014",
+          "block": "18",
+          "blockHash": "0xc02e575ee6585487a4675ca0a80d58efda79e57b09441abed48a8b4f085761b5",
+          "timestamp": 1795806916,
+          "elapsedMs": 31,
+          "gasUsed": "66351",
+          "gasCostWei": "73046417438166"
+        },
+        {
+          "phase": "Lasna reaction (simulated delivery)",
+          "chain": 5318007,
+          "hash": "0x0a96920e4eea4d7bb9d5215d7c077605d6d8d7635b6461f85fa395f6132b9118",
+          "block": "5",
+          "blockHash": "0xe5d3254617c0d65d6929c409adb600bbde36e7b48bd17261de7d62a59d91f18a",
+          "timestamp": 1795806916,
+          "elapsedMs": 39,
+          "gasUsed": "76657",
+          "gasCostWei": "107396708664931"
+        },
+        {
+          "phase": "Credit applied",
+          "chain": 1301,
+          "hash": "0xcce7ea087247629be81267b8f402ea06761c7650f908ad9034a90a0c042570dc",
+          "block": "18",
+          "blockHash": "0xb71c7d1915b8cff3ea6b8003b3483fe24e1e9e0d01aaa0d02455b969a46e71e9",
+          "timestamp": 1795806916,
+          "elapsedMs": 44,
+          "gasUsed": "54370",
+          "gasCostWei": "59192831043000"
+        },
+        {
+          "phase": "Lasna reaction (simulated delivery)",
+          "chain": 5318007,
+          "hash": "0xcc4b13fd205da3b5eadbdb7981d844967ae10416604b991e32458f777b60e4e3",
+          "block": "6",
+          "blockHash": "0x9ea2aab79f00fe33c5f1d94f34e1e75671a321a9373b73f84fbe02e31e9c8cd6",
+          "timestamp": 1795806916,
+          "elapsedMs": 51,
+          "gasUsed": "44758",
+          "gasCostWei": "60474057228046"
+        }
+      ],
+      "amountOut": "0",
+      "verified": {
+        "receiptCount": 7,
+        "finalized": true,
+        "request": "0x037fa008e790ddaf0a4d3a2cff29b6850ff1a37cf256f6f87e0ca85851998742",
+        "release": "0x7116b612b462342dc031f995dc47c4994d70ee58cf1c706b67a6331693816014",
+        "credit": "0xcce7ea087247629be81267b8f402ea06761c7650f908ad9034a90a0c042570dc",
+        "outcome": 2
+      }
+    }
+  ]
+}

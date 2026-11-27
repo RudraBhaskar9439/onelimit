@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CAP, DECIMALS, INITIAL, demoSteps, inTransit, scenarioNames, totalAllowance, totalSpent } from './model.js';
+import { CAP, DECIMALS, INITIAL, demoSteps, inTransit, localProof, scenarioNames, totalAllowance, totalSpent } from './model.js';
 import './styles.css';
 
 const chains = { base: 'Base', unichain: 'Unichain', lasna: 'Reactive' };
@@ -72,9 +72,9 @@ function VaultCard({ side, data, contract }) {
   </section>;
 }
 
-function Activity({ events, preview, running, problem }) {
+function Activity({ events, preview, proof, running, problem }) {
   return <section className="card activity" id="activity" aria-label="Activity">
-    <div className="section-header"><div><h2>Activity</h2><p>{preview ? 'Order and allowance history for this simulation.' : 'Recent order and callback receipts.'}</p></div><Icon type="track" /></div>
+    <div className="section-header"><div><h2>Activity</h2><p>{preview ? 'Order and allowance history for this simulation.' : proof ? 'Receipts verified before the local chains were reset.' : 'Recent order and callback receipts.'}</p></div><Icon type="track" /></div>
     {problem && <p role="status" className="inline-message">{problem}</p>}
     {events.length === 0
       ? <div className="empty-state"><span><Icon type="track" size={22} /></span><p>{running ? 'Waiting for the first event…' : 'No activity yet'}</p></div>
@@ -83,8 +83,31 @@ function Activity({ events, preview, running, problem }) {
           <ChainMark small side={event.chain} />
           <div><strong>{event.title}</strong><p>{event.detail}</p></div>
           {event.link && <a href={event.link} target="_blank" rel="noreferrer" aria-label="Open transaction"><Icon type="external" size={17} /></a>}
+          {event.hash && <code className="receipt-hash" title={event.hash}>{event.hash.slice(0, 10)}…{event.hash.slice(-6)}</code>}
         </li>)}
       </ol>}
+  </section>;
+}
+
+function ProofControls({ winner, changeWinner, report, problem }) {
+  const trial = report?.trial;
+  return <section className="controls card">
+    <h2>Recorded race</h2>
+    <p className="controls-intro">These transactions ran on three local Anvil chains with Uniswap v4 and simulated Reactive delivery.</p>
+    {problem && <p className="inline-message" role="status">{problem}</p>}
+    <fieldset>
+      <legend>Recorded outcome</legend>
+      {Object.entries(scenarioNames).map(([id, label]) => (
+        <label key={id} className={winner === id ? 'selected' : ''}>
+          <input type="radio" name="proof-winner" checked={winner === id} onChange={() => changeWinner(id)} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+    {trial && <div className="proof-result">
+      <strong>{trial.status === 'filled' ? '400 USDC Unichain swap filled' : '300 USDC Base swap filled'}</strong>
+      <span>{trial.verified.receiptCount} verified receipts · 500 USDC cap held</span>
+    </div>}
   </section>;
 }
 
@@ -172,6 +195,8 @@ function App() {
   const [winner, setWinner] = useState('unichain');
   const [sandboxBudget, setSandboxBudget] = useState(INITIAL);
   const [sandboxEvents, setSandboxEvents] = useState([]);
+  const [recording, setRecording] = useState(null);
+  const [proofProblem, setProofProblem] = useState(null);
   const [running, setRunning] = useState(false);
   const [manifest, setManifest] = useState(null);
   const [clients, setClients] = useState(null);
@@ -185,7 +210,9 @@ function App() {
   const [activeNav, setActiveNav] = useState('overview');
   const timer = useRef(null);
   const preview = mode === 'preview';
-  const budget = preview ? sandboxBudget : liveBudget;
+  const proof = mode === 'proof';
+  const recorded = recording?.[winner];
+  const budget = preview ? sandboxBudget : proof ? recorded?.budget : liveBudget;
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -244,6 +271,17 @@ function App() {
   function selectMode(value) {
     setMode(value);
     if (value === 'live' && !clients && !loading) load();
+    if (value === 'proof' && !recording) {
+      setProofProblem(null);
+      fetch(`${import.meta.env.BASE_URL}local-proof.json`)
+        .then((response) => {
+          if (!response.ok) throw new Error('Generate local proof with npm run demo:local -- --web-proof.');
+          return response.json();
+        })
+        .then(localProof)
+        .then(setRecording)
+        .catch((error) => setProofProblem(error.message));
+    }
   }
 
   return <div className="layout">
@@ -260,24 +298,26 @@ function App() {
         <div><h1>Trading budget</h1><p>One spending cap across Base and Unichain.</p></div>
         <div className="mode-picker" aria-label="Data source">
           <button aria-pressed={preview} onClick={() => selectMode('preview')}>Simulation</button>
-          <button aria-pressed={!preview} onClick={() => selectMode('live')}>Live testnet</button>
+          <button aria-pressed={proof} onClick={() => selectMode('proof')}>Local proof</button>
+          <button aria-pressed={mode === 'live'} onClick={() => selectMode('live')}>Live testnet</button>
         </div>
       </header>
       <div className="environment">
-        <div><span className={`status-dot ${preview || clients ? '' : 'pending'}`} />{preview ? 'Local simulation' : clients ? 'Connected to testnet' : 'Deployment pending'}</div>
+        <div><span className={`status-dot ${preview || recorded && proof || clients ? '' : 'pending'}`} />{preview ? 'Local simulation' : proof ? recorded ? 'Verified on local Anvil' : 'Local receipt report' : clients ? 'Connected to testnet' : 'Deployment pending'}</div>
         {preview && <button className="reset" onClick={reset}><Icon type="reset" size={15} /> Reset</button>}
       </div>
       <div className="dashboard">
         <div className="overview-column">
           <CapCard budget={budget} cap={preview ? CAP : BigInt(manifest?.cap ?? CAP)} />
-          <div className="vaults"><VaultCard side="base" data={budget?.base} contract={!preview && manifest?.chains.base} />
-            <VaultCard side="unichain" data={budget?.unichain} contract={!preview && manifest?.chains.unichain} /></div>
+          <div className="vaults"><VaultCard side="base" data={budget?.base} contract={mode === 'live' && manifest?.chains.base} />
+            <VaultCard side="unichain" data={budget?.unichain} contract={mode === 'live' && manifest?.chains.unichain} /></div>
         </div>
         {preview
           ? <PreviewControls winner={winner} changeWinner={setWinner} running={running} run={simulate} />
-          : <LiveControls manifest={manifest} clients={clients} budget={budget} refresh={() => setRefreshIndex((n) => n + 1)} load={load} loading={loading} problem={problem} api={liveApi} />}
+          : proof ? <ProofControls winner={winner} changeWinner={setWinner} report={recorded} problem={proofProblem} />
+            : <LiveControls manifest={manifest} clients={clients} budget={budget} refresh={() => setRefreshIndex((n) => n + 1)} load={load} loading={loading} problem={problem} api={liveApi} />}
       </div>
-      <Activity events={preview ? sandboxEvents : liveEvents} preview={preview} running={running} problem={!preview && activityProblem} />
+      <Activity events={preview ? sandboxEvents : proof ? recorded?.events ?? [] : liveEvents} preview={preview} proof={proof} running={preview && running} problem={mode === 'live' && activityProblem} />
     </main>
   </div>;
 }

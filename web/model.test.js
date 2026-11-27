@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAP, DECIMALS, demoSteps, inTransit, totalAllowance, totalSpent } from './model.js';
+import { CAP, DECIMALS, demoSteps, inTransit, localProof, totalAllowance, totalSpent } from './model.js';
+import { readFileSync } from 'node:fs';
 import { summarize } from '../scripts/benchmark.mjs';
 import { parseOrder, validateDeployment } from './chain.js';
 
@@ -37,4 +38,14 @@ test('live order input validates the session cap and token precision', () => {
   assert.throws(() => parseOrder('400', '0.185', '121', CAP), /120 seconds/);
   assert.throws(() => parseOrder('1.0000001', '0.185', '30', CAP), /decimal token/);
   assert.throws(() => validateDeployment({ schemaVersion: 1, transport: 'anvil-omni' }), /live Omni/);
+});
+
+test('checked-in local receipt report renders both conserved race outcomes', () => {
+  const input = JSON.parse(readFileSync(new URL('../public/local-proof.json', import.meta.url)));
+  const proof = localProof(input);
+  assert.equal(proof.unichain.budget.unichain.spent, 400n * DECIMALS);
+  assert.equal(proof.base.budget.base.spent, 300n * DECIMALS);
+  assert.equal(proof.unichain.events.length, proof.unichain.trial.verified.receiptCount);
+  input.trials[0].budget.base.available = '101000000';
+  assert.throws(() => localProof(input), /does not reconcile/);
 });

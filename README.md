@@ -10,11 +10,11 @@ Install Node.js 24 or newer and Foundry.
 npm ci
 forge test --fuzz-runs 1024
 npm run test:web
-npm run demo:local -- --controls
+npm run demo:local -- --controls --web-proof
 npm run dev
 ```
 
-The website opens in simulation mode. Choose which action lands first and run the race. The CLI deploys official Uniswap v4 PoolManager bytecode and demo tokens to local Anvil chains. It simulates Omni transport and runs both race outcomes. With `--controls`, it also runs a fixed split and an event-driven keeper against the same vault rules. The CLI saves local receipts to `results/`.
+The website opens in simulation mode. Choose which action lands first and run the race. **Local proof** shows both recorded outcomes and their receipt hashes. The CLI deploys official Uniswap v4 PoolManager bytecode and demo tokens to three local Anvil chains with simulated Omni transport. It checks canonical receipts, matches request, debit and credit, and verifies the winning v4 swap and owner payout. With `--controls`, it also checks the fixed split and keeper against the same vault rules. The CLI saves full local receipts to `results/`. Use `--web-proof` to update the dashboard's recorded receipt summary.
 
 ## What the race proves
 

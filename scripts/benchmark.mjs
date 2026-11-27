@@ -42,6 +42,7 @@ async function collectLogs(client, address, event, transferId, fromBlock) {
 
 async function followOmni(clients, manifest, transferId, startBlocks, started, points) {
   const seen = new Set();
+  const stages = new Set();
   let applied;
   // The order can expire before Reactive finishes returning the budget decision.
   const stopAt = performance.now() + 30_000;
@@ -57,6 +58,7 @@ async function followOmni(clients, manifest, transferId, startBlocks, started, p
     for (const [index, logs] of batches.entries()) {
       const [side, , , phase] = streams[index];
       for (const log of logs) {
+        if (side === 'lasna') stages.add(log.args.stage);
         if (seen.has(log.transactionHash)) continue;
         seen.add(log.transactionHash);
         const receipt = await clients[side].public.getTransactionReceipt({ hash: log.transactionHash });
@@ -64,7 +66,7 @@ async function followOmni(clients, manifest, transferId, startBlocks, started, p
         if (side === 'unichain') applied = receipt;
       }
     }
-    if (applied || performance.now() >= stopAt) return applied;
+    if ((applied && stages.has(1) && stages.has(2)) || performance.now() >= stopAt) return applied;
     await sleep(350);
   }
 }

@@ -27,6 +27,11 @@ try {
   await page.getByRole('button', { name: 'Run race' }).click();
   await page.getByText('Unichain order stayed unfilled').waitFor();
   assert.match(await page.getByLabel('Shared cap').innerText(), /\$300/);
+  await page.getByRole('button', { name: 'Local proof' }).click();
+  await page.getByText('300 USDC Base swap filled').waitFor();
+  await page.getByText('Destination recorded the denial').waitFor();
+  await page.getByRole('radio', { name: 'Allowance moves first' }).check();
+  await page.getByText('400 USDC Unichain swap filled').waitFor();
   await page.route('**/deployment.json', (route) => route.fulfill({ status: 404, body: '' }));
   await page.getByRole('button', { name: 'Live testnet' }).click();
   await page.getByText(/add the live deployment manifest/i).waitFor();
