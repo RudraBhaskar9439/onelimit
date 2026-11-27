@@ -1,0 +1,27 @@
+# OneLimit · Demo and submission checklist
+
+**Track** · Every Second Counts
+**Pitch** · OneLimit gives a trading agent one budget across Base and Unichain. Reactive moves unused allowance in time to fill a quote while each chain enforces its share of the cap.
+
+## Before recording
+
+- [ ] Run preflight with a funded testnet wallet on all three networks.
+- [ ] Deploy two fresh Omni sessions and run both race orderings.
+- [ ] Verify that the live receipts match the deployment, budget, transfer, and order IDs.
+- [ ] Run paired keeper and Omni trials to compare quote fill rates. Keep failed and unresolved trials in the report.
+- [ ] Put the deployment manifest in the website so activity links point to live receipts.
+
+## Under-three-minute walkthrough
+
+1. **0:00–0:25** · Show the 500 USDC cap, split 300 on Base and 200 on Unichain. Show why the fixed split blocks the 400 USDC Unichain quote.
+2. **0:25–1:20** · Request more allowance on Unichain. Open the Base release receipt, the Lasna reaction, and the Unichain callback with the swap. Show the 100 remaining on Base and its simulated 300 USDC order rejection.
+3. **1:20–1:50** · Show Base spending 300 first. Open the on-chain denial and show Unichain keeping its original 200.
+4. **1:50–2:30** · Show actual quote fill rates and request-to-fill latency. Link the raw evidence and the commands to reproduce it.
+
+## Submission fields
+
+**Project description** · Trading agents interacting with several chains need a spending policy that survives simultaneous orders. OneLimit divides one USDC cap between prefunded trading vaults. When a venue needs more, Reactive debits unused allowance from the other vault before granting it. A destination callback can use the credited allowance to settle the pending Uniswap v4 swap. A single transfer ID ties the request, release, reaction, credit, and fill together.
+
+**Reactive integration** · The Lasna coordinator subscribes to both vaults. It checks the origin chain and contract and waits for the recorded source decision before requesting credit. Both vaults authenticate callbacks and apply each transfer once.
+
+**Copy in after live verification** · Public repository link, deployment addresses, origin/Lasna/destination explorer links for each race, benchmark report, and video URL. Keep the repo private until its owner is ready to publish it for judging.

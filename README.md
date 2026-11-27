@@ -1,23 +1,91 @@
 # OneLimit
 
-One USDC spending cap for a trading agent across Base and Unichain. Two prefunded vaults enforce their local share of the cap. A Reactive contract coordinates moves of unused allowance.
+Give a trading agent a single USDC spending cap across Base and Unichain. When one vault needs more allowance, Reactive moves unused allowance from the other. The destination can execute the waiting Uniswap v4 swap in the credit callback.
 
-## Local development
+## Run it locally
 
-Install Foundry and run `forge test` from the repository root. The project pins Solidity 0.8.30. With the compiler already installed, run `forge test --offline`.
+Install Node.js 24 or newer and Foundry.
 
-- `forge test --match-contract TradingVaultTest` covers the exact spending boundary, agent and owner permissions, expiry, and rollback when a swap fails.
-- `forge test --match-contract QuotaTransferTest` routes emitted Solidity logs through a mock Omni system and proxy. It covers both transaction orderings, callback authorization and replay, dropped callbacks, and expiry.
-- `forge test --match-test testFuzzConservesCapWhenTradeAndReleaseCompete --fuzz-runs 1024` varies the size and order of competing spends and releases.
+```sh
+npm ci
+forge test --fuzz-runs 1024
+npm run test:web
+npm run demo:local -- --controls
+npm run dev
+```
 
-## How the budget moves
+The website opens in simulation mode. Choose which action lands first and run the race. The CLI deploys official Uniswap v4 PoolManager bytecode and demo tokens to local Anvil chains. It simulates Omni transport and runs both race outcomes. With `--controls`, it also runs a fixed split and an event-driven keeper against the same vault rules. The CLI saves local receipts to `results/`.
 
-Each vault has a chain-specific allowance. Successful trades debit that amount and pay the configured owner in the output token. Each allowance request binds the budget, source and destination vaults, order, amount, deadline, and nonce. The coordinator requests a debit on the source and waits for its recorded decision before it sends a credit to the destination. The destination applies that decision once and acknowledges it.
+## What the race proves
 
-For a 500 USDC budget split 300/200, a 400 USDC order needs 200 more on Unichain. If Base gives up 200 first, it has 100 left and the 300 USDC Base order fails. If the 300 USDC trade spends first, Base denies the request. Recovery can re-announce a recorded request, decision, or acknowledgement. Tokens stay in their vaults until a swap executes.
+The cap starts with 300 USDC on Base and 200 on Unichain. A 400 USDC Unichain order needs 200 more.
 
-## Buildathon scope
+| First action | Base outcome | Unichain outcome |
+|---|---|---|
+| Base releases 200 of allowance | 100 remains. A 300 USDC order exceeds it. | The callback credits 200 and fills the 400 USDC order. |
+| A 300 USDC Base order fills | 0 remains. The release request is denied. | 200 remains. The 400 USDC order stays unfilled. |
 
-Base Sepolia, Unichain Sepolia, and Reactive Lasna. The budget measures cumulative USDC input for one trading session. The paired vaults must be initialized with allowances that sum to the user's selected cap.
+Allowance and token balances are separate. Each request binds its budget, vaults, order, amount, deadline, and nonce. Reactive requests a source debit, observes its decision, then credits the destination once. The destination acknowledges the decision. Credit survives an expired quote or failed minimum-output check. A replay cannot add credit or fill an order twice. Each vault can re-announce a request, source decision, or destination acknowledgement by transfer ID.
 
-The current implementation verifies token balances with fixture tokens and a local swap adapter. The destination order is currently executed through a separate agent call after the credit arrives. Live callbacks, a real Uniswap v4 adapter, and the web demo are pending. A live deployment also needs to account for Reactive's origin-finality model. A source reorganization that undoes a release after destination credit can break the shared cap. [Origin finality](https://blog.reactive.network/intents-solvers-and-borrowed-certainty/) · [Omni subscriptions](https://dev.reactive.network/reactive-contracts)
+## Test coverage
+
+- `forge test --match-contract TradingVaultTest` exercises access control, deadlines, exact spending, and reverted swaps.
+- `forge test --match-contract QuotaTransferTest` exercises both race outcomes, retries, callback authentication, and cap conservation.
+- `forge test --match-contract UniswapV4SwapTest` exercises the adapter against official PoolManager bytecode. With a Base or Unichain Sepolia fork it uses that testnet's deployed PoolManager.
+- `npm run test:web` checks simulation accounting, live order input validation, and benchmark summaries.
+- `npm run test:browser` checks interactive flows. Use an installed Chrome, set `ONELIMIT_CHROMIUM`, or install Chromium with `npx playwright-core install chromium`.
+
+```sh
+forge test --fork-url https://sepolia.base.org --match-contract UniswapV4SwapTest --no-storage-caching
+forge test --fork-url https://sepolia.unichain.org --match-contract UniswapV4SwapTest --no-storage-caching
+```
+
+## Live testnet deployment
+
+The live path uses the official Reactive system and callback proxies on Lasna, Base Sepolia, and Unichain Sepolia. The adapter settles directly through PoolManager's unlock callback. Deployment seeds a dedicated demo-token pool per chain and journals transaction hashes to resume interrupted runs.
+
+Preflight is read-only. Set `ONELIMIT_DEPLOYER_ADDRESS` for a balance check. Optional RPC and signer settings are listed in `.env.example`. Point `ONELIMIT_PRIVATE_KEY_FILE` at a permission-restricted local key file for a dedicated faucet-funded test wallet. The signer needs Base Sepolia ETH, Unichain Sepolia ETH, and Lasna lREACT. An optional `ONELIMIT_AGENT_ADDRESS` also needs gas on the two vault chains. Preflight reserve amounts are initial estimates.
+
+```sh
+npm run deploy:testnet -- --preflight
+npm run deploy:testnet -- --broadcast demo-01 omni
+mkdir -p public
+cp deployments/omni-demo-01.json public/deployment.json
+npm run dev
+```
+
+The live page reads vault balances and recent events. An injected Ethereum wallet must match the configured agent address to place a live order. An accepted callback can settle an order after the website closes.
+
+[Base Sepolia faucet options](https://faucet.eth.sh/base-sepolia) · [Unichain Sepolia faucets](https://developers.uniswap.org/docs/unichain/tools/faucets) · [Lasna faucet instructions](https://dev.reactive.network/reactive-mainnet#reactive-faucet) · [Uniswap v4 deployments](https://developers.uniswap.org/docs/protocols/v4/deployments)
+
+## Live evidence and benchmark
+
+Use a fresh 300/200 budget for each trial. Run both controlled orderings, then collect a separate benchmark for Omni, the event-driven keeper, and the fixed allocation.
+
+```sh
+npm run race:testnet -- deployments/omni-demo-01.json unichain
+npm run deploy:testnet -- --broadcast demo-02 omni
+npm run race:testnet -- deployments/omni-demo-02.json base
+npm run verify:evidence -- results/race-unichain.json
+npm run verify:evidence -- results/race-base.json
+```
+
+For the transport benchmark, deploy fresh sessions with the final argument `omni`, `keeper`, or `fixed`. Set planned order windows and alternate transport order in a trial matrix based on [the example](deployments/trial-matrix.example.json).
+
+```sh
+npm run bench -- deployments/trial-matrix.json results/benchmark.json
+npm run bench -- --summarize results/benchmark.json
+npm run verify:evidence -- results/benchmark.json
+```
+
+Fill rate uses every attempt. The p50 and p95 use completed fills. Chain time and observer wall time are reported separately. Receipts include execution gas costs on their own chains. The fixed control verifies the expected rejection via simulation. The keeper control processes the request and source decision with the same vault and pool code through a designated test proxy. The local Anvil runs are separate from the live benchmark.
+
+## Trust assumptions and current status
+
+The two vaults start with allowances that sum to the selected cap. Each demo session has one agent, one fixed swap route per chain, and one in-flight allowance request on Lasna. The budget tracks cumulative USDC input.
+
+Live credit relies on the release event observed by Omni. If an origin reorganization rolls back that release after the destination credits it, the chains can diverge. The prototype uses faucet funds and demo assets. Production would require a release-proof policy appropriate for real funds.
+
+Local and fork tests exercise swaps and allowance recovery. The live deployment, benchmark measurements, and submission video depend on a funded testnet signer. See [the demo checklist](DEMO.md) for the final evidence.
+
+[Reactive’s origin-finality model](https://blog.reactive.network/intents-solvers-and-borrowed-certainty/) · [Reactive callback authentication](https://dev.reactive.network/callback-contracts) · [Buildathon track and judging rules](https://blog.reactive.network/reactive-omni-buildathon-thirty-days-to-find-out-what-one-second-buys/)

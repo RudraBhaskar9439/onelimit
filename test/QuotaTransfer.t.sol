@@ -6,7 +6,7 @@ import {IOmni, OmniPayer} from "../src/Omni.sol";
 import {Quota} from "../src/Quota.sol";
 import {TradingVault} from "../src/TradingVault.sol";
 import {OneLimitCoordinator} from "../src/OneLimitCoordinator.sol";
-import {DemoToken} from "./fixtures/DemoToken.sol";
+import {DemoToken} from "../src/DemoToken.sol";
 import {MockSwap, Vm} from "./TradingVault.t.sol";
 
 contract MockOmni is IOmni {
@@ -93,8 +93,6 @@ contract QuotaTransferTest {
         base.executeOrder(BASE_ORDER);
 
         _deliverGrant(1, uni, UNI);
-        _fill(uni, UNI_ORDER);
-
         require(base.available() == 100e6 && uni.spent() == 400e6, "wrong winner");
         require(coordinator.stages(id) == OneLimitCoordinator.Stage.Complete, "missing acknowledgement");
         require(coordinator.activeTransfer() == bytes32(0), "slot stayed occupied");
@@ -127,7 +125,7 @@ contract QuotaTransferTest {
         omni.observe(coordinator, BASE, _lastLog());
         omni.deliver(2, UNI, address(uni));
         omni.deliver(1, UNI, address(uni));
-        require(uni.available() == 400e6, "credit applied twice");
+        require(uni.available() == 0 && uni.spent() == 400e6, "credit or trade applied twice");
 
         vm.recordLogs();
         uni.announceApplied(id);
@@ -143,7 +141,7 @@ contract QuotaTransferTest {
         omni.observe(coordinator, UNI, _lastLog());
         _deliverRelease(1, base, BASE);
         _deliverGrant(2, uni, UNI);
-        require(uni.available() == 400e6 && base.available() == 100e6, "release retry failed");
+        require(uni.spent() == 400e6 && base.available() == 100e6, "release retry failed");
         _checkConservation(0);
     }
 
@@ -183,7 +181,8 @@ contract QuotaTransferTest {
         _deliverRelease(2, uni, UNI);
         _deliverGrant(3, base, BASE);
 
-        require(base.available() == 200e6 && uni.available() == 300e6, "wrong second transfer");
+        require(base.available() == 100e6 && uni.spent() == 400e6, "wrong second transfer");
+        require(base.destinationDecisions(second) == Quota.Outcome.Denied, "spent allowance was released");
         require(coordinator.stages(second) == OneLimitCoordinator.Stage.Complete, "second request not completed");
         _checkConservation(0);
     }
@@ -192,7 +191,6 @@ contract QuotaTransferTest {
         _request(base, BASE, BASE_ORDER, 400e6);
         _deliverRelease(0, uni, UNI);
         _deliverGrant(1, base, BASE);
-        _fill(base, BASE_ORDER);
         require(base.spent() == 400e6 && uni.available() == 100e6, "wrong reverse balances");
         _checkConservation(0);
     }
@@ -240,7 +238,6 @@ contract QuotaTransferTest {
         _deliverGrant(1, uni, UNI);
         omni.deliver(0, BASE, address(base));
         omni.deliver(1, UNI, address(uni));
-        if (shouldRelease) _fill(uni, UNI_ORDER);
         if (!spendFirst && base.available() >= baseSpend) _fill(base, BASE_ORDER);
 
         require(
@@ -301,7 +298,14 @@ contract QuotaTransferTest {
     function _deliverGrant(uint256 index, TradingVault vault, uint256 chain) private {
         vm.recordLogs();
         omni.deliver(index, chain, address(vault));
-        omni.observe(coordinator, chain, _lastLog());
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        for (uint256 i; i < logs.length; i++) {
+            if (logs[i].emitter == address(vault) && logs[i].topics[0] == TradingVault.BudgetApplied.selector) {
+                omni.observe(coordinator, chain, logs[i]);
+                return;
+            }
+        }
+        revert("missing credit acknowledgement");
     }
 
     function _checkConservation(uint256 inTransit) private view {

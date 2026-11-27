@@ -5,6 +5,9 @@ solc_version = "0.8.30"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
+libs = ["node_modules"]
+remappings = ["@uniswap/v4-core/=node_modules/@uniswap/v4-core/"]
+fs_permissions = [{ access = "read", path = "./node_modules/@uniswap/v4-core/out" }]
 
 [rpc_endpoints]
 base_sepolia = "${BASE_RPC_URL}"

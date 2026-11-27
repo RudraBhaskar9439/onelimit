@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 
 import {TradingVault} from "../src/TradingVault.sol";
 import {IToken, IExactInputSwap} from "../src/TradeInterfaces.sol";
-import {DemoToken} from "./fixtures/DemoToken.sol";
+import {DemoToken} from "../src/DemoToken.sol";
 import {OmniPayer} from "../src/Omni.sol";
 
 interface Vm {

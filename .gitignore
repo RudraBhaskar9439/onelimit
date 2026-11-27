@@ -4,3 +4,7 @@ broadcast/
 .env
 .env.*
 !.env.example
+node_modules/
+dist/
+deployments/*.local.json
+results/

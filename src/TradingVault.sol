@@ -24,6 +24,10 @@ contract TradingVault is OmniReceiver {
     event BudgetRequested(bytes32 indexed transferId, Quota.Move move);
     event BudgetDecided(bytes32 indexed transferId, Quota.Outcome outcome);
     event BudgetApplied(bytes32 indexed transferId, Quota.Outcome outcome);
+    event FillDeferred(bytes32 indexed orderId, bytes4 reason);
+
+    uint256 private constant AUTO_FILL_GAS = 400_000;
+    uint256 private constant FINALIZE_GAS = 35_000;
 
     struct Config {
         address owner;
@@ -115,6 +119,29 @@ contract TradingVault is OmniReceiver {
     }
 
     function submitOrder(bytes32 orderId, uint128 amountIn, uint128 minimumOut, uint64 deadline) external onlyAgent {
+        _submitOrder(orderId, amountIn, minimumOut, deadline);
+    }
+
+    function submitAndExecute(bytes32 orderId, uint128 amountIn, uint128 minimumOut, uint64 deadline)
+        external
+        onlyAgent
+        nonReentrant
+        returns (uint256)
+    {
+        _submitOrder(orderId, amountIn, minimumOut, deadline);
+        return _executeOrder(orderId);
+    }
+
+    function submitAndRequest(bytes32 orderId, uint128 amountIn, uint128 minimumOut, uint64 deadline)
+        external
+        onlyAgent
+        returns (bytes32)
+    {
+        _submitOrder(orderId, amountIn, minimumOut, deadline);
+        return _requestQuota(orderId);
+    }
+
+    function _submitOrder(bytes32 orderId, uint128 amountIn, uint128 minimumOut, uint64 deadline) private {
         if (orderId == bytes32(0) || amountIn == 0 || minimumOut == 0 || orders[orderId].amountIn != 0) {
             revert InvalidOrder();
         }
@@ -123,7 +150,17 @@ contract TradingVault is OmniReceiver {
         emit OrderSubmitted(orderId, amountIn, minimumOut, deadline);
     }
 
-    function executeOrder(bytes32 orderId) external onlyAgent nonReentrant returns (uint256 amountOut) {
+    function executeOrder(bytes32 orderId) external onlyAgent nonReentrant returns (uint256) {
+        return _executeOrder(orderId);
+    }
+
+    // A separate call rolls back only the swap if the router or order rejects it.
+    function executeFromCredit(bytes32 orderId) external {
+        if (msg.sender != address(this) || !entered) revert Unauthorized();
+        _executeOrder(orderId);
+    }
+
+    function _executeOrder(bytes32 orderId) private returns (uint256 amountOut) {
         Order storage order = _openOrder(orderId);
         uint256 amountIn = order.amountIn;
         if (available < amountIn) revert InsufficientAllowance();
@@ -152,6 +189,10 @@ contract TradingVault is OmniReceiver {
     }
 
     function requestQuota(bytes32 orderId) external onlyAgent returns (bytes32 transferId) {
+        return _requestQuota(orderId);
+    }
+
+    function _requestQuota(bytes32 orderId) private returns (bytes32 transferId) {
         if (peerVault == address(0)) revert InvalidConfiguration();
         if (pendingTransfer != bytes32(0)) revert PendingTransfer();
         Order storage order = _openOrder(orderId);
@@ -212,8 +253,32 @@ contract TradingVault is OmniReceiver {
 
         delete pendingTransfer;
         destinationDecisions[transferId] = outcome;
-        if (outcome == Quota.Outcome.Released) available += requests[transferId].amount;
+        Quota.Move storage move = requests[transferId];
+        if (outcome == Quota.Outcome.Released) available += move.amount;
         emit BudgetApplied(transferId, outcome);
+        if (outcome == Quota.Outcome.Released && !orders[move.orderId].filled) _tryFill(move.orderId);
+    }
+
+    function _tryFill(bytes32 orderId) private {
+        if (gasleft() < AUTO_FILL_GAS + FINALIZE_GAS) {
+            emit FillDeferred(orderId, bytes4(0));
+            return;
+        }
+
+        // Copy only the first four bytes of a revert, even if an adapter returns a larger payload.
+        bytes memory payload = abi.encodeCall(this.executeFromCredit, (orderId));
+        bytes4 reason;
+        bool ok;
+        uint256 gasLimit = AUTO_FILL_GAS;
+        assembly ("memory-safe") {
+            ok := call(gasLimit, address(), 0, add(payload, 32), mload(payload), 0, 0)
+            if iszero(ok) {
+                mstore(0, 0)
+                if gt(returndatasize(), 3) { returndatacopy(0, 0, 4) }
+                reason := mload(0)
+            }
+        }
+        if (!ok) emit FillDeferred(orderId, reason);
     }
 
     function announceRequest(bytes32 transferId) external {

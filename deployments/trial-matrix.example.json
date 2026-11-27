@@ -1,0 +1,9 @@
+{
+  "trials": [
+    { "deployment": "deployments/omni-slot-01.json", "quoteSeconds": 6 },
+    { "deployment": "deployments/keeper-slot-01.json", "quoteSeconds": 6 },
+    { "deployment": "deployments/fixed-slot-01.json", "quoteSeconds": 6 },
+    { "deployment": "deployments/keeper-slot-02.json", "quoteSeconds": 10 },
+    { "deployment": "deployments/omni-slot-02.json", "quoteSeconds": 10 }
+  ]
+}

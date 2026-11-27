@@ -1,0 +1,28 @@
+{
+  "name": "onelimit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test:web": "node --test web/*.test.js",
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:contracts": "forge test",
+    "demo:local": "node scripts/demo-local.mjs",
+    "deploy:testnet": "node scripts/deploy-testnet.mjs",
+    "bench": "node scripts/benchmark.mjs",
+    "race:testnet": "node scripts/race-testnet.mjs",
+    "verify:evidence": "node scripts/verify-evidence.mjs"
+  },
+  "dependencies": {
+    "@uniswap/v4-core": "1.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1",
+    "vite": "^8.0.0"
+  }
+}
