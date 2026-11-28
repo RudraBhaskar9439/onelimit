@@ -29,6 +29,10 @@ contract MockOmni is IOmni {
         return callbacks.length;
     }
 
+    function route(uint256 index) external view returns (uint256 chain, address recipient) {
+        return (callbacks[index].chainId, callbacks[index].recipient);
+    }
+
     function observe(OneLimitCoordinator coordinator, uint256 originChain, Vm.Log memory entry) external {
         LogRecord memory log;
         log.chainId = originChain;
@@ -57,22 +61,20 @@ contract MockOmni is IOmni {
     }
 }
 
-contract QuotaTransferTest {
-    Vm private constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
-    uint256 private constant BASE = 84532;
-    uint256 private constant UNI = 1301;
-    address private constant AGENT = address(0xA6E);
-    bytes32 private constant BUDGET = keccak256("test-budget");
-    bytes32 private constant BASE_ORDER = keccak256("base-buy");
-    bytes32 private constant UNI_ORDER = keccak256("unichain-buy");
-    uint256 private constant CAP = 500e6;
+abstract contract QuotaFixture {
+    Vm internal constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
+    uint256 internal constant BASE = 84532;
+    uint256 internal constant UNI = 1301;
+    address internal constant AGENT = address(0xA6E);
+    bytes32 internal constant BUDGET = keccak256("test-budget");
+    uint256 internal constant CAP = 500e6;
 
-    TradingVault private base;
-    TradingVault private uni;
-    MockOmni private omni;
-    OneLimitCoordinator private coordinator;
+    TradingVault internal base;
+    TradingVault internal uni;
+    MockOmni internal omni;
+    OneLimitCoordinator internal coordinator;
 
-    function setUp() public {
+    function setUp() public virtual {
         omni = new MockOmni();
         coordinator = new OneLimitCoordinator(address(omni), BUDGET, BASE, UNI, 350_000);
         base = _vault(BASE, UNI, 300e6);
@@ -81,6 +83,35 @@ contract QuotaTransferTest {
         uni.linkPeer(address(base));
         coordinator.activate(address(base), address(uni));
     }
+
+    function _vault(uint256 chain, uint256 peer, uint128 initial) internal returns (TradingVault vault) {
+        vm.chainId(chain);
+        DemoToken input = new DemoToken("Demo USDC", "dUSDC", 6, 500e6);
+        DemoToken output = new DemoToken("Demo WETH", "dWETH", 18, 1 ether);
+        MockSwap swap = new MockSwap(IToken(address(input)), IToken(address(output)));
+        require(output.transfer(address(swap), 1 ether), "fund swap");
+        vault = new TradingVault(
+            TradingVault.Config({
+                owner: address(this),
+                agent: AGENT,
+                input: IToken(address(input)),
+                output: IToken(address(output)),
+                adapter: swap,
+                initialAllowance: initial,
+                budgetId: BUDGET,
+                peerChain: peer,
+                proxy: address(omni),
+                coordinator: address(coordinator)
+            })
+        );
+        input.approve(address(vault), 500e6);
+        vault.deposit(500e6);
+    }
+}
+
+contract QuotaTransferTest is QuotaFixture {
+    bytes32 private constant BASE_ORDER = keccak256("base-buy");
+    bytes32 private constant UNI_ORDER = keccak256("unichain-buy");
 
     function testReleaseWinsAndOnlyUnichainCanFill() public {
         _order(base, BASE_ORDER, 300e6);
@@ -120,6 +151,7 @@ contract QuotaTransferTest {
         omni.deliver(0, BASE, address(base));
         _checkConservation(200e6);
 
+        vm.warp(block.timestamp + coordinator.RETRY_DELAY());
         vm.recordLogs();
         base.announceDecision(id);
         omni.observe(coordinator, BASE, _lastLog());
@@ -136,6 +168,7 @@ contract QuotaTransferTest {
 
     function testLostReleaseCallbackCanBeRequestedAgain() public {
         bytes32 id = _request(uni, UNI, UNI_ORDER, 400e6);
+        vm.warp(block.timestamp + coordinator.RETRY_DELAY());
         vm.recordLogs();
         uni.announceRequest(id);
         omni.observe(coordinator, UNI, _lastLog());
@@ -223,6 +256,133 @@ contract QuotaTransferTest {
         _checkConservation(0);
     }
 
+    function testCoordinatorRejectsInvalidActivationAndConfiguration() public {
+        vm.expectRevert(OmniPayer.InvalidConfiguration.selector);
+        new OneLimitCoordinator(address(omni), BUDGET, BASE, BASE, 350_000);
+        OneLimitCoordinator inactive = new OneLimitCoordinator(address(omni), BUDGET, BASE, UNI, 350_000);
+        vm.expectRevert(OmniPayer.Unauthorized.selector);
+        vm.prank(AGENT);
+        inactive.activate(address(base), address(uni));
+        vm.expectRevert(OmniPayer.InvalidConfiguration.selector);
+        inactive.activate(address(0), address(uni));
+        vm.expectRevert(OmniPayer.InvalidConfiguration.selector);
+        coordinator.activate(address(uni), address(base));
+        require(coordinator.vaultA() == address(base), "active route changed");
+    }
+
+    function testRequestValidatesPeerShortfallAndInFlightState() public {
+        TradingVault unlinked = _vault(UNI, BASE, 200e6);
+        _order(unlinked, UNI_ORDER, 400e6);
+        vm.expectRevert(OmniPayer.InvalidConfiguration.selector);
+        vm.prank(AGENT);
+        unlinked.requestQuota(UNI_ORDER);
+
+        _order(uni, BASE_ORDER, 200e6);
+        vm.expectRevert(TradingVault.NoShortfall.selector);
+        vm.prank(AGENT);
+        uni.requestQuota(BASE_ORDER);
+
+        bytes32 first = _request(uni, UNI, UNI_ORDER, 400e6);
+        vm.expectRevert(TradingVault.PendingTransfer.selector);
+        vm.prank(AGENT);
+        uni.requestQuota(BASE_ORDER);
+        require(uni.pendingTransfer() == first, "existing request was replaced");
+    }
+
+    function testUnknownDecisionAndWrongRouteCannotChangeAllowance() public {
+        bytes32 id = _request(uni, UNI, UNI_ORDER, 400e6);
+        Quota.Move memory move = uni.requestedMove(id);
+        move.destinationChain = BASE;
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        vm.prank(address(omni));
+        base.releaseQuota(address(coordinator), move);
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        vm.prank(address(omni));
+        uni.applyQuota(address(coordinator), bytes32(uint256(1)), Quota.Outcome.Released);
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        vm.prank(address(omni));
+        uni.applyQuota(address(coordinator), id, Quota.Outcome.Unset);
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        base.announceDecision(id);
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        uni.announceApplied(id);
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        uni.announceRequest(bytes32(0));
+        _checkConservation(0);
+    }
+
+    function testDestinationRejectsConflictingReplayAfterCredit() public {
+        bytes32 id = _request(uni, UNI, UNI_ORDER, 400e6);
+        _deliverRelease(0, base, BASE);
+        _deliverGrant(1, uni, UNI);
+        vm.expectRevert(TradingVault.InvalidTransfer.selector);
+        vm.prank(address(omni));
+        uni.applyQuota(address(coordinator), id, Quota.Outcome.Denied);
+        require(uni.destinationDecisions(id) == Quota.Outcome.Released, "credit decision was replaced");
+        _checkConservation(0);
+    }
+
+    function testLowGasCallbackPreservesTheCreditAndSupportsManualFill() public {
+        bytes32 id = _request(uni, UNI, UNI_ORDER, 400e6);
+        _deliverRelease(0, base, BASE);
+        vm.recordLogs();
+        vm.prank(address(omni));
+        (bool success,) = address(uni).call{gas: 200_000}(
+            abi.encodeCall(uni.applyQuota, (address(coordinator), id, Quota.Outcome.Released))
+        );
+        require(success && uni.available() == 400e6 && uni.spent() == 0, "low gas did not preserve credit");
+        Vm.Log memory deferred = _lastLog();
+        require(deferred.topics[0] == TradingVault.FillDeferred.selector, "missing deferred event");
+        require(abi.decode(deferred.data, (bytes4)) == bytes4(0), "wrong low gas reason");
+        _fill(uni, UNI_ORDER);
+        require(uni.spent() == 400e6, "manual fill did not use credited allowance");
+        _checkConservation(0);
+    }
+
+    function testCoordinatorIgnoresUnrelatedAndOutOfOrderEvents() public {
+        bytes32 id = _request(uni, UNI, UNI_ORDER, 400e6);
+        Quota.Move memory move = uni.requestedMove(id);
+        move.budgetId = keccak256("unrelated");
+        _observe(UNI, address(uni), TradingVault.BudgetRequested.selector, Quota.id(move), abi.encode(move));
+        _observe(7, address(uni), TradingVault.BudgetRequested.selector, id, abi.encode(move));
+        _observe(UNI, address(uni), TradingVault.BudgetApplied.selector, id, abi.encode(Quota.Outcome.Released));
+        _observe(UNI, address(uni), TradingVault.BudgetDecided.selector, id, abi.encode(Quota.Outcome.Released));
+        _observe(BASE, address(base), TradingVault.BudgetDecided.selector, id, abi.encode(Quota.Outcome.Unset));
+        require(omni.count() == 1 && coordinator.stages(id) == OneLimitCoordinator.Stage.AwaitingSource, "bad routing");
+
+        _deliverRelease(0, base, BASE);
+        _observe(BASE, address(base), TradingVault.BudgetDecided.selector, id, abi.encode(Quota.Outcome.Denied));
+        _observe(UNI, address(uni), TradingVault.BudgetApplied.selector, id, abi.encode(Quota.Outcome.Denied));
+        _observe(BASE, address(base), TradingVault.BudgetApplied.selector, id, abi.encode(Quota.Outcome.Released));
+        require(omni.count() == 2 && coordinator.activeTransfer() == id, "invalid acknowledgement closed transfer");
+        _deliverGrant(1, uni, UNI);
+        require(coordinator.activeTransfer() == bytes32(0), "valid acknowledgement did not close");
+    }
+
+    function testReplayCooldownDoesNotDelayTheFirstCredit() public {
+        bytes32 id = _request(uni, UNI, UNI_ORDER, 400e6);
+        Quota.Move memory move = uni.requestedMove(id);
+        _observe(UNI, address(uni), TradingVault.BudgetRequested.selector, id, abi.encode(move));
+        require(omni.count() == 1, "early replay queued another debit");
+        _deliverRelease(0, base, BASE);
+        require(omni.count() == 2, "initial credit was rate limited");
+        _observe(BASE, address(base), TradingVault.BudgetDecided.selector, id, abi.encode(Quota.Outcome.Released));
+        require(omni.count() == 2, "early replay queued another credit");
+        vm.warp(block.timestamp + coordinator.RETRY_DELAY());
+        _observe(BASE, address(base), TradingVault.BudgetDecided.selector, id, abi.encode(Quota.Outcome.Released));
+        require(omni.count() == 3, "retry stayed blocked after cooldown");
+        _deliverGrant(2, uni, UNI);
+        require(coordinator.retryAfter(id) == 0, "completion left an active cooldown");
+        _checkConservation(0);
+    }
+
+    function _observe(uint256 chain, address vault, bytes32 signature, bytes32 id, bytes memory data) private {
+        bytes32[] memory topics = new bytes32[](2);
+        topics[0] = signature;
+        topics[1] = id;
+        omni.observe(coordinator, chain, Vm.Log(topics, data, vault));
+    }
+
     function testFuzzConservesCapWhenTradeAndReleaseCompete(uint128 fuzzSpend, uint128 fuzzShortfall, bool spendFirst)
         public
     {
@@ -245,30 +405,6 @@ contract QuotaTransferTest {
             "incorrect transfer outcome"
         );
         _checkConservation(0);
-    }
-
-    function _vault(uint256 chain, uint256 peer, uint128 initial) private returns (TradingVault vault) {
-        vm.chainId(chain);
-        DemoToken input = new DemoToken("Demo USDC", "dUSDC", 6, 500e6);
-        DemoToken output = new DemoToken("Demo WETH", "dWETH", 18, 1 ether);
-        MockSwap swap = new MockSwap(IToken(address(input)), IToken(address(output)));
-        require(output.transfer(address(swap), 1 ether), "fund swap");
-        vault = new TradingVault(
-            TradingVault.Config({
-                owner: address(this),
-                agent: AGENT,
-                input: IToken(address(input)),
-                output: IToken(address(output)),
-                adapter: swap,
-                initialAllowance: initial,
-                budgetId: BUDGET,
-                peerChain: peer,
-                proxy: address(omni),
-                coordinator: address(coordinator)
-            })
-        );
-        input.approve(address(vault), 500e6);
-        vault.deposit(500e6);
     }
 
     function _order(TradingVault vault, bytes32 id, uint128 amount) private {

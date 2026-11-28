@@ -31,7 +31,9 @@ Allowance and token balances are separate. Each request binds its budget, vaults
 
 - `forge test --match-contract TradingVaultTest` exercises access control, deadlines, exact spending, and reverted swaps.
 - `forge test --match-contract QuotaTransferTest` exercises both race outcomes, retries, callback authentication, and cap conservation.
+- `forge test --match-contract QuotaInvariantTest` checks token accounting and the global cap after randomized sequences of orders, trades, delayed or duplicate callbacks, expiry, and retries.
 - `forge test --match-contract UniswapV4SwapTest` exercises the adapter against official PoolManager bytecode. With a Base or Unichain Sepolia fork it uses that testnet's deployed PoolManager.
+- `npm run test:coverage` requires 100% of Foundry's measured lines, statements, branches, and functions across OneLimit's Solidity code. Foundry tests and vendored dependencies are outside this measurement.
 - `npm run test:web` checks simulation accounting, live order input validation, and benchmark summaries.
 - `npm run test:browser` checks interactive flows. Use an installed Chrome, set `ONELIMIT_CHROMIUM`, or install Chromium with `npx playwright-core install chromium`.
 
@@ -83,6 +85,8 @@ Fill rate uses every attempt. The p50 and p95 use completed fills. Chain time an
 ## Trust assumptions and current status
 
 The two vaults start with allowances that sum to the selected cap. Each demo session has one agent, one fixed swap route per chain, and one in-flight allowance request on Lasna. The budget tracks cumulative USDC input.
+
+Duplicate events can schedule a retry after a three-second cooldown on Lasna. The first release and the first destination callback can be scheduled immediately.
 
 Live credit relies on the release event observed by Omni. If an origin reorganization rolls back that release after the destination credits it, the chains can diverge. The prototype uses faucet funds and demo assets. Production would require a release-proof policy appropriate for real funds.
 

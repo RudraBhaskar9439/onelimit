@@ -9,6 +9,7 @@
     "test:web": "node --test web/*.test.js",
     "test:browser": "node scripts/test-browser.mjs",
     "test:contracts": "forge test",
+    "test:coverage": "node scripts/check-contract-coverage.mjs",
     "demo:local": "node scripts/demo-local.mjs",
     "deploy:testnet": "node scripts/deploy-testnet.mjs",
     "bench": "node scripts/benchmark.mjs",

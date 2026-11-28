@@ -9,6 +9,11 @@ libs = ["node_modules"]
 remappings = ["@uniswap/v4-core/=node_modules/@uniswap/v4-core/"]
 fs_permissions = [{ access = "read", path = "./node_modules/@uniswap/v4-core/out" }]
 
+[invariant]
+runs = 256
+depth = 64
+fail_on_revert = true
+
 [rpc_endpoints]
 base_sepolia = "${BASE_RPC_URL}"
 unichain_sepolia = "${UNICHAIN_RPC_URL}"

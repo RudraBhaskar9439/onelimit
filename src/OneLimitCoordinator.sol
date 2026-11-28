@@ -16,6 +16,7 @@ contract OneLimitCoordinator is OmniPayer {
     event Routed(bytes32 indexed transferId, Stage stage, Quota.Outcome outcome);
 
     uint256 private constant ANY_TOPIC = 0xa65f96fc951c35ead38878e0f0b7a3c744a6f5ccc1476b313353ce31712313ad;
+    uint256 public constant RETRY_DELAY = 3 seconds;
 
     address public immutable owner;
     bytes32 public immutable budgetId;
@@ -27,6 +28,7 @@ contract OneLimitCoordinator is OmniPayer {
     bytes32 public activeTransfer;
     mapping(bytes32 => Stage) public stages;
     mapping(bytes32 => Quota.Outcome) public outcomes;
+    mapping(bytes32 => uint256) public retryAfter;
     mapping(bytes32 => Quota.Move) private moves;
 
     constructor(address system, bytes32 budgetId_, uint256 chainA_, uint256 chainB_, uint64 callbackGas_)
@@ -86,10 +88,13 @@ contract OneLimitCoordinator is OmniPayer {
             activeTransfer = transferId;
             stages[transferId] = Stage.AwaitingSource;
             emit Routed(transferId, Stage.AwaitingSource, Quota.Outcome.Unset);
-        } else if (stage != Stage.AwaitingSource || activeTransfer != transferId) {
+        } else if (
+            stage != Stage.AwaitingSource || activeTransfer != transferId || block.timestamp < retryAfter[transferId]
+        ) {
             return;
         }
 
+        retryAfter[transferId] = block.timestamp + RETRY_DELAY;
         _callback(move.sourceChain, move.sourceVault, abi.encodeCall(TradingVault.releaseQuota, (address(0), move)));
     }
 
@@ -104,10 +109,14 @@ contract OneLimitCoordinator is OmniPayer {
             outcomes[transferId] = outcome;
             stages[transferId] = Stage.AwaitingDestination;
             emit Routed(transferId, Stage.AwaitingDestination, outcome);
-        } else if (stage != Stage.AwaitingDestination || outcomes[transferId] != outcome) {
+        } else if (
+            stage != Stage.AwaitingDestination || outcomes[transferId] != outcome
+                || block.timestamp < retryAfter[transferId]
+        ) {
             return;
         }
 
+        retryAfter[transferId] = block.timestamp + RETRY_DELAY;
         _callback(
             move.destinationChain,
             move.destinationVault,
@@ -124,6 +133,7 @@ contract OneLimitCoordinator is OmniPayer {
 
         stages[transferId] = Stage.Complete;
         delete activeTransfer;
+        delete retryAfter[transferId];
         emit Routed(transferId, Stage.Complete, outcome);
     }
 

@@ -15,6 +15,7 @@ interface FixtureVm {
     function getCode(string calldata artifact) external view returns (bytes memory);
     function prank(address sender) external;
     function expectRevert(bytes4 selector) external;
+    function mockCall(address target, bytes calldata callData, bytes calldata response) external;
 }
 
 interface ILiquidityFixture {
@@ -102,9 +103,65 @@ contract UniswapV4SwapTest {
         require(vault.spent() == 400e6, "retained credit could not be spent");
     }
 
+    function testConfiguredCallbackGasCoversCreditAndSwap() public {
+        uint256 beforeOut = weth.balanceOf(address(this));
+        vm.prank(AGENT);
+        bytes32 transferId = vault.submitAndRequest(ORDER, 400e6, 0.185 ether, uint64(block.timestamp + 20));
+        vm.prank(PROXY);
+        (bool success,) = address(vault).call{gas: 650_000}(
+            abi.encodeCall(vault.applyQuota, (COORDINATOR, transferId, Quota.Outcome.Released))
+        );
+        require(success && vault.spent() == 400e6 && vault.available() == 0, "callback failed to settle");
+        require(weth.balanceOf(address(this)) >= beforeOut + 0.185 ether, "callback missed owner payout");
+    }
+
     function testCallbackInsertionRequiresThePoolManager() public {
         vm.expectRevert(UniswapV4Swap.UnauthorizedCallback.selector);
         adapter.unlockCallback("");
+    }
+
+    function testAdapterRejectsInvalidPoolAndSwapConfiguration() public {
+        vm.expectRevert(UniswapV4Swap.InvalidPool.selector);
+        new UniswapV4Swap(IPoolManager(address(0)), address(usd), address(weth), 3000, 60);
+        vm.expectRevert(UniswapV4Swap.InvalidPool.selector);
+        new UniswapV4Swap(manager, address(usd), address(usd), 3000, 60);
+        vm.expectRevert(UniswapV4Swap.InvalidSwap.selector);
+        adapter.swapExactInput(0, 1, address(this));
+        vm.expectRevert(UniswapV4Swap.InvalidSwap.selector);
+        adapter.swapExactInput(1, 1, address(0));
+        vm.expectRevert(UniswapV4Swap.InvalidSwap.selector);
+        adapter.swapExactInput(uint256(uint128(type(int128).max)) + 1, 1, address(this));
+    }
+
+    function testAdapterRejectsAnyUnexpectedInputDelta() public {
+        usd.approve(address(adapter), 100e6);
+        vm.mockCall(
+            address(manager), abi.encodeWithSelector(IPoolManager.swap.selector), abi.encode(BalanceDelta.wrap(-1))
+        );
+        uint256 before = usd.balanceOf(address(this));
+        vm.expectRevert(UniswapV4Swap.IncorrectSettlement.selector);
+        adapter.swapExactInput(100e6, 1, address(this));
+        require(usd.balanceOf(address(this)) == before, "unexpected debit moved tokens");
+    }
+
+    function testWrongSettledAmountRevertsThePoolAndVaultTogether() public {
+        vm.mockCall(address(manager), abi.encodeWithSelector(IPoolManager.settle.selector), abi.encode(0));
+        uint256 balance = weth.balanceOf(address(this));
+        vm.expectRevert(UniswapV4Swap.IncorrectSettlement.selector);
+        vm.prank(AGENT);
+        vault.submitAndExecute(ORDER, 300e6, 0.14 ether, uint64(block.timestamp + 20));
+        require(vault.available() == 300e6 && vault.spent() == 0, "reverted settlement changed quota");
+        require(usd.balanceOf(address(vault)) == 500e6 && weth.balanceOf(address(this)) == balance, "funds moved");
+    }
+
+    function testReverseSwapUsesTheOtherSignedCurrencyDelta() public {
+        UniswapV4Swap reverse = new UniswapV4Swap(manager, address(weth), address(usd), 3000, 60);
+        uint256 beforeUsd = usd.balanceOf(address(this));
+        uint256 beforeWeth = weth.balanceOf(address(this));
+        weth.approve(address(reverse), 0.1 ether);
+        reverse.swapExactInput(0.1 ether, 190e6, address(this));
+        require(beforeWeth - weth.balanceOf(address(this)) == 0.1 ether, "wrong reverse input");
+        require(usd.balanceOf(address(this)) - beforeUsd >= 190e6, "reverse swap missed minimum");
     }
 
     function _deploy(string memory name, bytes memory args) private returns (address deployed) {
