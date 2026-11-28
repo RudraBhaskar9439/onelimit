@@ -14,7 +14,9 @@ npm run demo:local -- --controls --web-proof
 npm run dev
 ```
 
-The website opens in simulation mode. Choose which action lands first and run the race. **Local proof** shows both recorded outcomes and their receipt hashes. The CLI deploys official Uniswap v4 PoolManager bytecode and demo tokens to three local Anvil chains with simulated Omni transport. It checks canonical receipts, matches request, debit and credit, and verifies the winning v4 swap and owner payout. With `--controls`, it also checks the fixed split and keeper against the same vault rules. The CLI saves full local receipts to `results/`. Use `--web-proof` to update the dashboard's recorded receipt summary.
+The site opens on the product page. Visit `/docs/` for the developer guide and `/app/` for the dashboard. The dashboard opens in simulation mode. Choose which action lands first and run the race. **Local proof** shows both recorded outcomes and their receipt hashes. The CLI deploys official Uniswap v4 PoolManager bytecode and demo tokens to three local Anvil chains with simulated Omni transport. It checks canonical receipts, matches request, debit and credit, and verifies the winning v4 swap and owner payout. With `--controls`, it also checks the fixed split and keeper against the same vault rules. The CLI saves full local receipts to `results/`. Use `--web-proof` to update the dashboard's recorded receipt summary.
+
+For a production-shaped local preview, run `npm run build && npm run preview`. The three routes have independent HTML entry points and work on a static host. The browser reads public chain RPCs and signs through the configured agent wallet. The vaults and Reactive coordinator execute the protocol. The frontend never needs a deployment key.
 
 ## What the race proves
 
@@ -34,13 +36,22 @@ Allowance and token balances are separate. Each request binds its budget, vaults
 - `forge test --match-contract QuotaInvariantTest` checks token accounting and the global cap after randomized sequences of orders, trades, delayed or duplicate callbacks, expiry, and retries.
 - `forge test --match-contract UniswapV4SwapTest` exercises the adapter against official PoolManager bytecode. With a Base or Unichain Sepolia fork it uses that testnet's deployed PoolManager.
 - `npm run test:coverage` requires 100% of Foundry's measured lines, statements, branches, and functions across OneLimit's Solidity code. Foundry tests and vendored dependencies are outside this measurement.
-- `npm run test:web` checks simulation accounting, live order input validation, and benchmark summaries.
+- `npm run test:web` checks simulation, live manifest and RPC handling, order validation, wallet dispatch and confirmation, and benchmark summaries.
 - `npm run test:browser` checks interactive flows. Use an installed Chrome, set `ONELIMIT_CHROMIUM`, or install Chromium with `npx playwright-core install chromium`.
 
 ```sh
 forge test --fork-url https://sepolia.base.org --match-contract UniswapV4SwapTest --no-storage-caching
 forge test --fork-url https://sepolia.unichain.org --match-contract UniswapV4SwapTest --no-storage-caching
 ```
+
+## Submission checklist
+
+- [x] Product landing page, developer docs, dashboard, simulator, and recorded local proofs.
+- [x] Solidity coverage gate, local race and control-arm testing, and v4 fork tests.
+- [ ] Fund the dedicated deployer on Base Sepolia, Unichain Sepolia, and Lasna. Run live deployment and both receipt-backed race orderings.
+- [ ] Measure live Omni, keeper, and fixed-allocation trials and publish the receipt-backed results.
+- [ ] Record the live judging walkthrough and publish the reviewer-facing website with the verified deployment manifest.
+- [ ] Make the repository public when ready for judging and submit the contract addresses, callback transaction hashes, and video on DoraHacks.
 
 ## Live testnet deployment
 

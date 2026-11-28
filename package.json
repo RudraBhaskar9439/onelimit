@@ -7,14 +7,16 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "test:web": "node --test web/*.test.js",
-    "test:browser": "node scripts/test-browser.mjs",
+    "test:browser": "npm run build && node scripts/test-browser.mjs",
     "test:contracts": "forge test",
     "test:coverage": "node scripts/check-contract-coverage.mjs",
     "demo:local": "node scripts/demo-local.mjs",
     "deploy:testnet": "node scripts/deploy-testnet.mjs",
     "bench": "node scripts/benchmark.mjs",
     "race:testnet": "node scripts/race-testnet.mjs",
-    "verify:evidence": "node scripts/verify-evidence.mjs"
+    "verify:evidence": "node scripts/verify-evidence.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "npm run test:web && npm run test:coverage -- --offline"
   },
   "dependencies": {
     "@uniswap/v4-core": "1.0.2",
