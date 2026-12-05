@@ -34,7 +34,8 @@
             "timestamp": 1796443311,
             "elapsedMs": null,
             "gasUsed": "317940",
-            "gasCostWei": "31794000000000000"
+            "gasCostWei": "31794000000000000",
+            "reactiveStage": 1
           },
           {
             "phase": "Lasna reacted",
@@ -45,7 +46,8 @@
             "timestamp": 1796443312,
             "elapsedMs": null,
             "gasUsed": "128257",
-            "gasCostWei": "12825700000000000"
+            "gasCostWei": "12825700000000000",
+            "reactiveStage": 2
           },
           {
             "phase": "Source decided",
@@ -67,7 +69,8 @@
             "timestamp": 1796443314,
             "elapsedMs": null,
             "gasUsed": "91340",
-            "gasCostWei": "9134000000000000"
+            "gasCostWei": "9134000000000000",
+            "reactiveStage": 3
           },
           {
             "phase": "Credit resolved",
@@ -191,7 +194,8 @@
             "timestamp": 1796443458,
             "elapsedMs": null,
             "gasUsed": "317928",
-            "gasCostWei": "31792800000000000"
+            "gasCostWei": "31792800000000000",
+            "reactiveStage": 1
           },
           {
             "phase": "Lasna reacted",
@@ -202,7 +206,8 @@
             "timestamp": 1796443459,
             "elapsedMs": null,
             "gasUsed": "128245",
-            "gasCostWei": "12824500000000000"
+            "gasCostWei": "12824500000000000",
+            "reactiveStage": 2
           },
           {
             "phase": "Source decided",
@@ -224,7 +229,8 @@
             "timestamp": 1796443461,
             "elapsedMs": null,
             "gasUsed": "91331",
-            "gasCostWei": "9133100000000000"
+            "gasCostWei": "9133100000000000",
+            "reactiveStage": 3
           },
           {
             "phase": "Credit resolved",
@@ -346,7 +352,8 @@
             "timestamp": 1796443561,
             "elapsedMs": 4960,
             "gasUsed": "317952",
-            "gasCostWei": "31795200000000000"
+            "gasCostWei": "31795200000000000",
+            "reactiveStage": 1
           },
           {
             "phase": "Lasna reacted",
@@ -357,7 +364,8 @@
             "timestamp": 1796443562,
             "elapsedMs": 6287,
             "gasUsed": "128245",
-            "gasCostWei": "12824500000000000"
+            "gasCostWei": "12824500000000000",
+            "reactiveStage": 2
           },
           {
             "phase": "Lasna reacted",
@@ -368,7 +376,8 @@
             "timestamp": 1796443564,
             "elapsedMs": 7687,
             "gasUsed": "91340",
-            "gasCostWei": "9134000000000000"
+            "gasCostWei": "9134000000000000",
+            "reactiveStage": 3
           },
           {
             "phase": "Credit resolved",
@@ -460,6 +469,171 @@
         "release": "0xb4003c24c29c55cab7d7c84f332a6fe58e290a5b058337a7e3d5141c5d5369d6",
         "credit": "0xb6b998b8cece5204a9562ffb0d2d96a03a07a4508dbad732f9aa043842172293",
         "outcome": 1
+      }
+    },
+    {
+      "trial": {
+        "transport": "keeper",
+        "quoteSeconds": 30,
+        "trial": 0,
+        "budgetId": "0xd2c929cb158ac7a62f45f59eeaf107adae8181c97c3a3d45edbb7d3548ba4fb7",
+        "orderId": "0xb90bbf02746a5a15374bb4586bfbb6405c5d7fc166d513f416f70f57e2b6c9de",
+        "transferId": "0x77e0f8c317c71d2f04800a56af0aa73060da0bc687708c5fb31166f66d1d70f7",
+        "timeline": [
+          {
+            "phase": "Order requested",
+            "chain": 1301,
+            "hash": "0x942acc66972ae42bf76dd3aa7f47f29076b709d94c9af6b18bf10a670859be65",
+            "block": "69591352",
+            "blockHash": "0x0de183cfc049d89c93469d9b4d3bb1d752bdcdc99d46b5f938a0e0eba10926f2",
+            "timestamp": 1796443780,
+            "elapsedMs": 2299,
+            "gasUsed": "279853",
+            "gasCostWei": "4197795000000x50edbd"
+          },
+          {
+            "phase": "Source decided",
+            "chain": 84532,
+            "hash": "0x9e09174065b2ee05cbdd59db0b6923538cb5b2fa42d372f5af4ebfe3d7d55050",
+            "block": "67609594",
+            "blockHash": "0x209267ca9e2c760f0b450cbf1c95b00b4f8c04cdf1c9f0fb1252acdcc4270b74",
+            "timestamp": 1796443787,
+            "elapsedMs": 9877,
+            "gasUsed": "69186",
+            "gasCostWei": "4151160000000x857257"
+          },
+          {
+            "phase": "Credit resolved",
+            "chain": 1301,
+            "hash": "0x78d86f39edbabc7a9fdc3bfbddbe34f061e877dab37c19945e7be64fc8a8d1ff",
+            "block": "69591367",
+            "blockHash": "0x1371f5b1550085c479679042c3bb27a3f35cb7f21839aab61c77cfb542bdad6f",
+            "timestamp": 1796443795,
+            "elapsedMs": 16611,
+            "gasUsed": "201833",
+            "gasCostWei": "3027495000000x7fcefe"
+          }
+        ],
+        "finalBudget": {
+          "base": {
+            "available": "100000000",
+            "spent": "0"
+          },
+          "unichain": {
+            "available": "0",
+            "spent": "400000000"
+          }
+        },
+        "status": "filled",
+        "originToFillSeconds": 15,
+        "observedMs": 14312,
+        "amountOut": "197637578927178075",
+        "deployment": "deployments/keeper-control-01.json"
+      },
+      "manifest": {
+        "schemaVersion": 1,
+        "session": "control-01",
+        "transport": "keeper",
+        "budgetId": "0xd2c929cb158ac7a62f45f59eeaf107adae8181c97c3a3d45edbb7d3548ba4fb7",
+        "cap": "500000000",
+        "owner": "0x20Cf237C23aC340458Ef2d7810c5aEd353df5cd6",
+        "agent": "0x20Cf237C23aC340458Ef2d7810c5aEd353df5cd6",
+        "chains": {
+          "base": {
+            "id": 84532,
+            "vault": "0xE684B742f2D0b1bD297D6588E1f508C8168833b2",
+            "manager": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+            "proxy": "0xB958688A781f3eD16F3E0e6d09796477EF375c3D",
+            "usd": "0x231023C4F409F7CAaE4E9a8d96c3Eb7b884d3579",
+            "weth": "0x0fa010303a1d0C41a2c9A49b0BbbBE1E931e45f8",
+            "adapter": "0x560d2018fbb1f0da8ee35E062d337F4F3CA5FE91",
+            "fromBlock": "67608912",
+            "initialAllowance": "300000000",
+            "rpc": "https://sepolia.base.org",
+            "explorer": "https://sepolia.basescan.org"
+          },
+          "unichain": {
+            "id": 1301,
+            "vault": "0xbAa79ADD7f886FC8c88E9d2da270125D3518BA03",
+            "manager": "0x00B036B58a818B1BC34d502D3fE730Db729e62AC",
+            "proxy": "0x0fa010303a1d0C41a2c9A49b0BbbBE1E931e45f8",
+            "usd": "0x560d2018fbb1f0da8ee35E062d337F4F3CA5FE91",
+            "weth": "0xeCA62Ffa079cE3eef28565397979be1c8A6Ca1b3",
+            "adapter": "0x75b9A0E99bf65350ae76572F19Cd9cEb5188A063",
+            "fromBlock": "69591256",
+            "initialAllowance": "200000000",
+            "rpc": "https://sepolia.unichain.org",
+            "explorer": "https://sepolia.uniscan.xyz"
+          }
+        },
+        "coordinator": null
+      },
+      "verified": {
+        "receiptCount": 3,
+        "finalized": true,
+        "poolSwap": {
+          "hash": "0x78d86f39edbabc7a9fdc3bfbddbe34f061e877dab37c19945e7be64fc8a8d1ff",
+          "amountIn": "400000000",
+          "amountOut": "197637578927178075"
+        },
+        "request": "0x942acc66972ae42bf76dd3aa7f47f29076b709d94c9af6b18bf10a670859be65",
+        "release": "0x9e09174065b2ee05cbdd59db0b6923538cb5b2fa42d372f5af4ebfe3d7d55050",
+        "credit": "0x78d86f39edbabc7a9fdc3bfbddbe34f061e877dab37c19945e7be64fc8a8d1ff",
+        "outcome": 1
+      }
+    },
+    {
+      "trial": {
+        "transport": "fixed",
+        "quoteSeconds": 30,
+        "trial": 1,
+        "budgetId": "0x10452de2b6a808020ef85ca6018d19e90e27eea6f5e5151dc4574bdba70ea3c0",
+        "status": "fixed-cap-denied",
+        "timeline": [],
+        "simulatedRejection": true,
+        "deployment": "deployments/fixed-control-01.json"
+      },
+      "manifest": {
+        "schemaVersion": 1,
+        "session": "control-01",
+        "transport": "fixed",
+        "budgetId": "0x10452de2b6a808020ef85ca6018d19e90e27eea6f5e5151dc4574bdba70ea3c0",
+        "cap": "500000000",
+        "owner": "0x20Cf237C23aC340458Ef2d7810c5aEd353df5cd6",
+        "agent": "0x20Cf237C23aC340458Ef2d7810c5aEd353df5cd6",
+        "chains": {
+          "base": {
+            "id": 84532,
+            "vault": "0xe22b932e0317f02a45e489B0C09C5d9415E19977",
+            "manager": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+            "proxy": "0xa5a058Fa4360e0c053a6Daab5eDCAd42d53c8B1E",
+            "usd": "0x247ba2A678b226ad6518D7C9119e545422aB4d7c",
+            "weth": "0x3B91df5d35E269Cf33cb7c20fF99823C40dBf171",
+            "adapter": "0xb7333dD6B64802ee7d6b0FE6A16e79E023e3C079",
+            "fromBlock": "67609293",
+            "initialAllowance": "300000000",
+            "rpc": "https://sepolia.base.org",
+            "explorer": "https://sepolia.basescan.org"
+          },
+          "unichain": {
+            "id": 1301,
+            "vault": "0x525B89833403ed6a14469F78A8405271bC0cDAcb",
+            "manager": "0x00B036B58a818B1BC34d502D3fE730Db729e62AC",
+            "proxy": "0x3B91df5d35E269Cf33cb7c20fF99823C40dBf171",
+            "usd": "0xb7333dD6B64802ee7d6b0FE6A16e79E023e3C079",
+            "weth": "0xcbAacdE0eD6039a2223896BC483847037a9c4F96",
+            "adapter": "0x1eedda5E4cdb04406E7Bd620D8DDca921131c22A",
+            "fromBlock": "69591333",
+            "initialAllowance": "200000000",
+            "rpc": "https://sepolia.unichain.org",
+            "explorer": "https://sepolia.uniscan.xyz"
+          }
+        },
+        "coordinator": null
+      },
+      "verified": {
+        "receiptCount": 0,
+        "finalized": false
       }
     }
   ]
