@@ -11,7 +11,7 @@
 - [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
 - [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
 
-The cuts use temporary narration and label the local rehearsal separately from the live callback evidence. See [the live receipt report](LIVE-EVIDENCE.md) for the main deployment and measurements.
+Both cuts show the real OneLimit browser interface. They run each simulator race, inspect the recorded local receipts, load the public testnet dashboard, and open the verified Unichain fill report. The Excalidraw panels explain the design after the demo. The narration is synthetic.
 
 ## Evidence checklist
 
@@ -21,12 +21,17 @@ The cuts use temporary narration and label the local rehearsal separately from t
 - [x] Run paired Omni, keeper, and fixed-allocation trials at the same quote window. Keep the deferred attempt in the report.
 - [x] Put the deployment manifest and evidence links on the public website.
 
-## Under-three-minute walkthrough
+## Video chapters
 
-1. **0:00–0:25** · Show the 500 USDC cap, split 300 on Base and 200 on Unichain. Show why the fixed split blocks the 400 USDC Unichain quote.
-2. **0:25–1:20** · Request more allowance on Unichain. Open the Base release receipt, the Lasna reaction, and the Unichain callback with the swap. Show the 100 remaining on Base and its simulated 300 USDC order rejection.
-3. **1:20–1:50** · Show Base spending 300 first. Open the on-chain denial and show Unichain keeping its original 200.
-4. **1:50–2:30** · Show actual quote fill rates and request-to-fill latency. Link the raw evidence and the commands to reproduce it.
+| Section | Four-minute walkthrough | Judging cut |
+| --- | --- | --- |
+| Product and dashboard | 0:00 | 0:00 |
+| Allowance release wins the simulated race | 0:20 | 0:12 |
+| Base trade wins the simulated race | 0:54 | 0:35 |
+| Recorded local receipts | 1:24 | 0:56 |
+| Live testnet dashboard | 1:52 | 1:13 |
+| Verified on-chain swap and latency | 2:20 | 1:36 |
+| Excalidraw architecture, callbacks, and cap | 2:44 | 1:54 |
 
 ## Submission fields
 
