@@ -1,231 +1,288 @@
 1
-00:00:00,710 --> 00:00:05,179
+00:00:00,370 --> 00:00:05,405
 Imagine giving your trading agent five hundred
 dollars to spend across two chains.
 
 2
-00:00:05,224 --> 00:00:09,041
-If two trades ask for that budget at the same
-time, who gets
+00:00:05,420 --> 00:00:08,795
+If both chains see an order at the same time,
+how do you
 
 3
-00:00:09,086 --> 00:00:11,824
-to spend it? I built OneLimit to answer that.
+00:00:08,810 --> 00:00:10,955
+keep the agent within that one budget?
 
 4
-00:00:11,869 --> 00:00:13,060
-Let's open the demo.
+00:00:10,970 --> 00:00:12,975
+That's what I built OneLimit for.
 
 5
-00:00:20,610 --> 00:00:27,516
-Here's the starting split. Base can spend
-three hundred, and Unichain can spend
+00:00:12,990 --> 00:00:16,655
+Let's open the demo and see what happens when
+two trades compete for
 
 6
-00:00:27,561 --> 00:00:28,579
-two hundred.
+00:00:16,670 --> 00:00:17,833
+the same allowance.
 
 7
-00:00:29,224 --> 00:00:33,454
-I'll run a four hundred dollar swap on
-Unichain.
+00:00:17,930 --> 00:00:20,895
+At the top is our five hundred dollar cap.
 
 8
-00:00:33,499 --> 00:00:40,331
-It needs two hundred more. Base releases that
-allowance, Reactive carries the decision
+00:00:20,910 --> 00:00:25,175
+Base starts with three hundred of spending
+room and Unichain starts with two
 
 9
-00:00:40,376 --> 00:00:43,182
-over, and the swap goes through.
+00:00:25,190 --> 00:00:29,355
+hundred. The swap I want to run on Unichain
+needs four hundred, so
 
 10
-00:00:43,826 --> 00:00:47,862
-Look at the activity below. Base has a hundred
-left, so its own
+00:00:29,370 --> 00:00:32,975
+it's short by two hundred. Watch what happens
+when I run it.
 
 11
-00:00:47,907 --> 00:00:50,044
-three hundred dollar order gets denied.
+00:00:32,990 --> 00:00:36,705
+Base still has enough room, so it releases the
+two hundred.
 
 12
-00:00:50,089 --> 00:00:52,020
-The total spent is four hundred.
+00:00:36,720 --> 00:00:41,345
+Reactive carries the decision back and the
+Unichain swap fills.
 
 13
-00:00:54,610 --> 00:00:57,761
-Now I'll reset and flip the race.
+00:00:41,360 --> 00:00:46,395
+Look down at Activity. Base has only a hundred
+left when its own
 
 14
-00:00:57,806 --> 00:01:00,977
-Same starting balance. Same two trades.
+00:00:46,410 --> 00:00:50,125
+three hundred dollar order comes in, so that
+order gets denied.
 
 15
-00:01:01,022 --> 00:01:03,420
-This time, Base goes first.
+00:00:50,210 --> 00:00:53,535
+Let's reset and see the other way this can go.
 
 16
-00:01:04,065 --> 00:01:08,186
-Base spends its three hundred before it can
-release any allowance.
+00:00:53,550 --> 00:00:57,835
+I'll switch to Base trade fills first and run
+the exact same orders.
 
 17
-00:01:08,231 --> 00:01:12,949
-See that last line? Unichain keeps its
-original two hundred, and its four
+00:00:57,850 --> 00:01:03,855
+Now Base spends its three hundred before it
+can release anything.
 
 18
-00:01:12,994 --> 00:01:17,239
-hundred dollar order stays unfilled. The total
-spent is three hundred.
+00:01:03,870 --> 00:01:09,175
+When the request for extra allowance gets
+there, Base has nothing left to
 
 19
-00:01:24,610 --> 00:01:27,214
-So far we've been in the simulator.
+00:01:09,190 --> 00:01:11,775
+give. Reactive carries that answer back.
 
 20
-00:01:27,259 --> 00:01:32,465
-In Local Proof, I can inspect receipts from
-both outcomes on local chains.
+00:01:11,790 --> 00:01:15,735
+See the last line? The Unichain order is still
+unfilled, and it keeps
 
 21
-00:01:32,510 --> 00:01:36,055
-The swap uses real Uniswap version four pool
-code.
+00:01:15,750 --> 00:01:20,415
+its original two hundred. Across both chains
+we've spent three hundred, so we're
 
 22
-00:01:36,100 --> 00:01:38,326
-Reactive delivery is simulated here.
+00:01:20,430 --> 00:01:22,125
+still within the same cap.
 
 23
-00:01:39,060 --> 00:01:44,901
-I can copy a transaction hash, switch to the
-Base-first outcome, or download
+00:01:22,230 --> 00:01:24,935
+I've been using the simulator so far.
 
 24
-00:01:44,946 --> 00:01:46,995
-the full set of receipts.
+00:01:24,950 --> 00:01:30,095
+Let's click Local Proof, where we can look at
+the actual transaction receipts
 
 25
-00:01:52,660 --> 00:01:55,369
-Here are the live testnet balances.
+00:01:30,110 --> 00:01:33,935
+from our local rehearsal. Both outcomes are
+here.
 
 26
-00:01:55,414 --> 00:01:59,391
-Four hundred dollars spent. A hundred dollars
-available.
+00:01:33,950 --> 00:01:39,035
+We used the real Uniswap version four pool
+code and simulated the delivery
 
 27
-00:01:59,436 --> 00:02:01,292
-The transfer is complete.
+00:01:39,050 --> 00:01:44,695
+of the Reactive callbacks locally. I can copy
+a transaction hash right here.
 
 28
-00:02:02,960 --> 00:02:05,972
-The evidence link takes us to the public
-record.
+00:01:44,710 --> 00:01:47,955
+When I switch to the Base first run, I can see
+the other
 
 29
-00:02:06,017 --> 00:02:10,565
-You can look up the contracts and follow the
-request from Unichain, through
+00:01:47,970 --> 00:01:51,000
+set of receipts and download the full report.
 
 30
-00:02:10,610 --> 00:02:12,635
-Reactive Lasna, to Base and back.
+00:01:51,090 --> 00:01:53,455
+Now let's head over to Live Testnet.
 
 31
-00:02:20,610 --> 00:02:24,788
-Here's the live fill. Three seconds from the
-request block to the fill
+00:01:53,470 --> 00:01:56,595
+The dashboard is reading the deployed vaults
+here.
 
 32
-00:02:24,833 --> 00:02:27,643
-block. Our receipt observer measured just
-under six.
+00:01:56,610 --> 00:02:02,135
+We can see four hundred spent, a hundred still
+available, and nothing in
 
 33
-00:02:28,660 --> 00:02:33,262
-This Unichain transaction credited the
-allowance and settled the swap in one
-callback.
+00:02:02,150 --> 00:02:05,568
+transit. Those balances come from the testnet
+contracts.
 
 34
-00:02:33,307 --> 00:02:36,400
-We checked that the output went to the vault
-owner.
+00:02:05,583 --> 00:02:09,655
+I'll open the public evidence so we can follow
+the trade.
 
 35
-00:02:44,680 --> 00:02:46,904
-Let's look at what made that work.
+00:02:09,670 --> 00:02:15,815
+The report links the deployments on Base
+Sepolia, Reactive Lasna, and Unichain Sepolia.
 
 36
-00:02:46,949 --> 00:02:51,213
-The agent signs an order with an amount, a
-minimum it will accept,
+00:02:15,830 --> 00:02:21,917
+It also keeps the earlier attempt that
+credited the allowance but deferred the swap.
 
 37
-00:02:51,258 --> 00:02:52,200
-and a deadline.
+00:02:22,010 --> 00:02:26,935
+Here's the live fill. The request block and
+the fill block on Unichain
 
 38
-00:02:54,760 --> 00:02:57,826
-Each vault already holds funds on its own
-chain.
+00:02:26,950 --> 00:02:32,895
+are three seconds apart. Watching for those
+receipts from outside the chain, we
 
 39
-00:02:57,871 --> 00:03:00,235
-The owner gets the swap output there.
+00:02:32,910 --> 00:02:35,875
+saw the fill in just under six seconds.
 
 40
-00:03:00,280 --> 00:03:02,404
-Only the permission to spend moves.
+00:02:35,890 --> 00:02:39,035
+Follow the callback transaction in this table
+and you'll find the four hundred
 
 41
-00:03:02,449 --> 00:03:06,437
-You could close the dashboard and those
-callbacks would still run.
+00:02:39,050 --> 00:02:43,955
+demo dollar credit assisted swap. This is also
+where we verified that the
 
 42
-00:03:10,660 --> 00:03:13,874
-The vault emits a request for more allowance.
+00:02:43,970 --> 00:02:46,333
+trade output went to the vault owner.
 
 43
-00:03:13,919 --> 00:03:17,676
-Reactive picks it up and calls the vault on
-Base.
+00:02:46,430 --> 00:02:48,648
+So how did we get that result?
 
 44
-00:03:21,060 --> 00:03:23,847
-Base deducts the allowance before it says yes.
+00:02:48,663 --> 00:02:53,915
+An agent starts by signing an order with the
+amount to spend, a
 
 45
-00:03:23,892 --> 00:03:28,579
-Reactive brings the answer back. Unichain
-applies that credit once and tries to
+00:02:53,930 --> 00:02:56,595
+minimum it will accept, and a deadline.
 
 46
-00:03:28,624 --> 00:03:31,318
-fill the waiting swap in the same callback.
+00:02:56,610 --> 00:03:01,035
+The owner funds a vault on each chain and gets
+the swap output
 
 47
-00:03:31,363 --> 00:03:33,819
-Then it acknowledges the result on Lasna.
+00:03:01,050 --> 00:03:04,035
+there. What crosses chains is the permission
+to spend.
 
 48
-00:03:40,660 --> 00:03:45,229
-In every outcome, the allowance left, the
-amount spent, and anything in transit
+00:03:04,050 --> 00:03:08,275
+You can close the dashboard and Reactive will
+still deliver the callbacks.
 
 49
-00:03:45,274 --> 00:03:47,129
-still add up to five hundred.
+00:03:08,290 --> 00:03:11,542
+The dashboard just gives you a place to follow
+them.
 
 50
-00:03:49,660 --> 00:03:53,859
-If the quote expires, the approved credit can
-pay for a fresh order.
+00:03:11,630 --> 00:03:15,695
+When the vault on Unichain is short, it emits
+a request for the
 
 51
-00:03:53,904 --> 00:03:57,616
-If the message gets replayed, it can't grant
-that credit twice.
+00:03:15,710 --> 00:03:20,415
+difference. Reactive picks up that event and
+calls the vault on Base.
+
+52
+00:03:20,430 --> 00:03:25,105
+Base checks what's left and deducts the
+allowance before it sends its answer.
+
+53
+00:03:25,120 --> 00:03:28,095
+Reactive takes that answer back to Unichain.
+
+54
+00:03:28,110 --> 00:03:32,455
+The destination credits it once and tries the
+pending swap inside that same
+
+55
+00:03:32,470 --> 00:03:38,458
+callback. It also sends back an acknowledgment
+so the coordinator knows the transfer is
+complete.
+
+56
+00:03:38,530 --> 00:03:43,855
+Add up what's available, what's been spent,
+and any allowance in transit.
+
+57
+00:03:43,870 --> 00:03:46,395
+Together they reconcile to five hundred.
+
+58
+00:03:46,410 --> 00:03:51,235
+If a quote expires, the approved credit can
+fund a fresh order.
+
+59
+00:03:51,250 --> 00:03:55,555
+If a callback is replayed, it can't grant the
+same credit twice.
+
+60
+00:03:55,570 --> 00:03:59,135
+You can trace both race outcomes and the live
+fill through the receipts
+
+61
+00:03:59,150 --> 00:03:59,930
+in the repo.

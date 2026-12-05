@@ -11,7 +11,7 @@
 - [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
 - [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
 
-Both cuts show the real OneLimit browser interface. They run each simulator race, inspect the recorded local receipts, load the public testnet dashboard, and open the verified Unichain fill report. The Excalidraw panels explain the design after the demo. The voiceover was generated locally using a recording from the project creator.
+Both cuts show the real OneLimit browser interface. They run each simulator race, inspect the recorded local receipts, load the public testnet dashboard, and open the verified Unichain fill report. The Excalidraw panels explain the design after the demo. The continuous voiceover was generated locally using a recording from the project creator.
 
 ## Evidence checklist
 
@@ -26,12 +26,12 @@ Both cuts show the real OneLimit browser interface. They run each simulator race
 | Section | Four-minute walkthrough | Judging cut |
 | --- | --- | --- |
 | Product and dashboard | 0:00 | 0:00 |
-| Allowance release wins the simulated race | 0:20 | 0:12 |
-| Base trade wins the simulated race | 0:54 | 0:35 |
-| Recorded local receipts | 1:24 | 0:56 |
-| Live testnet dashboard | 1:52 | 1:13 |
-| Verified on-chain swap and latency | 2:20 | 1:36 |
-| Excalidraw architecture, callbacks, and cap | 2:44 | 1:54 |
+| Allowance release wins the simulated race | 0:18 | 0:14 |
+| Base trade wins the simulated race | 0:50 | 0:37 |
+| Recorded local receipts | 1:22 | 0:57 |
+| Live testnet dashboard | 1:51 | 1:15 |
+| Verified on-chain swap and latency | 2:22 | 1:39 |
+| Excalidraw architecture, callbacks, and cap | 2:46 | 1:58 |
 
 ## Submission fields
 
