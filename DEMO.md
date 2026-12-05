@@ -9,7 +9,7 @@
 
 - [Public product site](https://rudrabhaskar9439.github.io/onelimit/) and [recorded local races](https://rudrabhaskar9439.github.io/onelimit/app/?mode=proof)
 - [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
-- [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
+- [YouTube walkthrough · 4:00](https://youtu.be/Z9fnmxb-xcQ) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
 
 Both cuts show the real OneLimit browser interface. They run each simulator race, inspect the recorded local receipts, load the public testnet dashboard, and open the verified Unichain fill report. The Excalidraw panels explain the design after the demo. The continuous voiceover was generated locally using a recording from the project creator.
 
@@ -41,6 +41,7 @@ Both cuts show the real OneLimit browser interface. They run each simulator race
 
 - **Public source** · https://github.com/RudraBhaskar9439/onelimit
 - **Live dashboard** · https://rudrabhaskar9439.github.io/onelimit/app/?mode=live
-- **Demo video** · https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4
+- **YouTube walkthrough · 4:00** · https://youtu.be/Z9fnmxb-xcQ
+- **Judging cut · 2:54** · https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4
 - **Contracts and event-to-callback evidence** · https://github.com/RudraBhaskar9439/onelimit/blob/main/LIVE-EVIDENCE.md
 - **Measured live fill** · 3 seconds by Unichain block timestamps and 5.957 seconds between RPC receipt observations.
