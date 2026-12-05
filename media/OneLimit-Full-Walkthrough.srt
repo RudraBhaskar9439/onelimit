@@ -1,0 +1,241 @@
+1
+00:00:00,450 --> 00:00:03,634
+One Limit gives a trading agent one spending
+cap across Base and Unichain.
+
+2
+00:00:03,674 --> 00:00:06,857
+Imagine the agent sees a good quote on
+Unichain while some of its
+
+3
+00:00:06,897 --> 00:00:10,081
+budget sits unused on Base.
+
+4
+00:00:10,621 --> 00:00:14,830
+One Limit moves permission to spend. Reactive
+Network coordinates that move, and the
+
+5
+00:00:14,870 --> 00:00:19,080
+destination can fill the waiting order as soon
+as it gets the allowance.
+
+6
+00:00:24,450 --> 00:00:27,564
+The dashboard starts with a five hundred demo
+U.S.D.C. cap. Three hundred is
+
+7
+00:00:27,604 --> 00:00:30,718
+available on Base and two hundred is available
+on Unichain. The waiting Unichain
+
+8
+00:00:30,758 --> 00:00:33,872
+order needs four hundred.
+
+9
+00:00:34,412 --> 00:00:37,553
+That leaves a two hundred shortfall.
+Meanwhile, an order for three hundred can
+
+10
+00:00:37,593 --> 00:00:40,734
+land on Base. Together the two trades would
+spend seven hundred. Let's see
+
+11
+00:00:40,774 --> 00:00:43,916
+both orderings.
+
+12
+00:00:51,450 --> 00:00:56,629
+This replay shows verified receipts from three
+local Anvil chains. Reactive delivery is
+
+13
+00:00:56,669 --> 00:01:01,847
+simulated, and the swaps execute against
+Uniswap version four Pool Manager bytecode.
+
+14
+00:01:02,387 --> 00:01:06,326
+When the allowance moves first, Base keeps one
+hundred. Unichain receives two hundred
+
+15
+00:01:06,366 --> 00:01:10,304
+of permission and fills the four hundred
+order. The same transaction credits the
+
+16
+00:01:10,344 --> 00:01:14,282
+allowance, executes the swap, and pays the
+owner.
+
+17
+00:01:14,822 --> 00:01:18,865
+When the Base trade lands first, Base spends
+three hundred and denies the
+
+18
+00:01:18,905 --> 00:01:22,948
+release. Unichain keeps two hundred available,
+so the four hundred order stays unfilled.
+
+19
+00:01:22,988 --> 00:01:27,031
+In both cases you can inspect the vaults and
+receipt hashes.
+
+20
+00:01:31,450 --> 00:01:36,083
+Now let's look at the architecture. The agent
+wallet signs orders for either
+
+21
+00:01:36,123 --> 00:01:40,756
+vault. Every order carries a unique
+identifier, a minimum output, and a deadline.
+
+22
+00:01:41,296 --> 00:01:46,005
+The owner supplies demo assets to each vault
+independently. The same owner receives
+
+23
+00:01:46,045 --> 00:01:50,753
+swap proceeds on whichever chain fills. During
+a transfer, no tokens cross chains.
+
+24
+00:01:51,293 --> 00:01:54,767
+The vaults enforce the spending cap. Reactive
+Lasna consumes events and routes callbacks.
+
+25
+00:01:54,807 --> 00:01:58,281
+The website reads public chain data, so the
+workflow can continue after the
+
+26
+00:01:58,321 --> 00:02:01,795
+dashboard closes.
+
+27
+00:02:08,450 --> 00:02:11,545
+The Unichain vault emits Budget Requested for
+the two hundred shortfall. The Lasna
+
+28
+00:02:11,585 --> 00:02:14,679
+coordinator checks the route and transfer ID,
+then asks the Base vault to
+
+29
+00:02:14,719 --> 00:02:17,814
+release that amount.
+
+30
+00:02:18,354 --> 00:02:22,343
+Base checks its allowance and the deadline. It
+debits the amount before emitting
+
+31
+00:02:22,383 --> 00:02:26,371
+its decision. Lasna observes that decision and
+routes it to the destination.
+
+32
+00:02:26,911 --> 00:02:31,210
+Unichain applies the decision once and
+attempts settlement in the same callback. The
+
+33
+00:02:31,250 --> 00:02:35,548
+adapter sends the owner the output via Uniswap
+version four. Finally, Budget Applied
+
+34
+00:02:35,588 --> 00:02:39,886
+acknowledges the outcome so the coordinator
+can clear the transfer.
+
+35
+00:02:40,426 --> 00:02:43,376
+If a callback is delayed, anyone can re-emit
+the stored event. A cooldown
+
+36
+00:02:43,416 --> 00:02:46,365
+limits repeated dispatches.
+
+37
+00:02:54,450 --> 00:02:57,471
+The accounting rule is simple. Add available
+allowance from both vaults, spent input
+
+38
+00:02:57,511 --> 00:03:00,532
+from both vaults, and allowance still in
+transit. Together they must equal five
+
+39
+00:03:00,572 --> 00:03:03,593
+hundred.
+
+40
+00:03:04,133 --> 00:03:07,437
+If the quote becomes stale after Base
+releases, the destination keeps the credit
+
+41
+00:03:07,477 --> 00:03:10,781
+and skips the fill. The agent can place a new
+order. A replay
+
+42
+00:03:10,821 --> 00:03:14,125
+cannot apply the same credit twice.
+
+43
+00:03:14,665 --> 00:03:19,454
+The testnet implementation assumes that the
+source release event stays canonical. A
+production
+
+44
+00:03:19,494 --> 00:03:24,284
+version would need an explicit release proof
+policy for chain reorganizations.
+
+45
+00:03:28,450 --> 00:03:32,907
+The developer docs explain setup, contracts,
+deployment, and verification. Forty-six
+Solidity tests pass,
+
+46
+00:03:32,947 --> 00:03:37,404
+including randomized checks of the shared cap.
+Both chain forks exercise the real
+
+47
+00:03:37,444 --> 00:03:41,901
+Pool Manager deployment.
+
+48
+00:03:45,450 --> 00:03:48,773
+The local receipts are available in the public
+repository. Judging requires a live
+
+49
+00:03:48,813 --> 00:03:52,136
+origin event, Lasna reactions, the destination
+callback, and measured time across the full
+
+50
+00:03:52,176 --> 00:03:55,499
+loop.

@@ -5,6 +5,14 @@
 
 [Watch the 40-second local rehearsal](media/OneLimit-Local-Rehearsal.mp4). It uses the two recorded Anvil races and labels the simulated Reactive delivery. In the app, choose **Local proof** to inspect the verified receipt summary for both outcomes.
 
+## Review package
+
+- [Public product site](https://rudrabhaskar9439.github.io/onelimit/) and [recorded local races](https://rudrabhaskar9439.github.io/onelimit/app/?mode=proof)
+- [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
+- [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging-length rehearsal](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
+
+The cuts use temporary narration and show verified local receipts. Update the judging cut with public testnet addresses, real callback receipts, and full-loop measurements before using it as the final DoraHacks video.
+
 ## Before recording
 
 - [ ] Run preflight with a funded testnet wallet on all three networks.
@@ -26,4 +34,4 @@
 
 **Reactive integration** · The Lasna coordinator subscribes to both vaults. It checks the origin chain and contract and waits for the recorded source decision before requesting credit. Both vaults authenticate callbacks and apply each transfer once.
 
-**Copy in after live verification** · Public repository link, deployment addresses, origin/Lasna/destination explorer links for each race, benchmark report, and video URL. Keep the repo private until its owner is ready to publish it for judging.
+**Copy in after live verification** · Public repository link, deployment addresses, origin/Lasna/destination explorer links for each race, benchmark report, and video URL. The repository is public.
