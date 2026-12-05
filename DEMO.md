@@ -11,7 +11,7 @@
 - [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
 - [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
 
-Both cuts show the real OneLimit browser interface. They run each simulator race, inspect the recorded local receipts, load the public testnet dashboard, and open the verified Unichain fill report. The Excalidraw panels explain the design after the demo. The narration is synthetic.
+Both cuts show the real OneLimit browser interface. They run each simulator race, inspect the recorded local receipts, load the public testnet dashboard, and open the verified Unichain fill report. The Excalidraw panels explain the design after the demo. The voiceover was generated locally using a recording from the project creator.
 
 ## Evidence checklist
 
