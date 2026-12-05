@@ -8,6 +8,7 @@
 ## Review package
 
 - [Public product site](https://rudrabhaskar9439.github.io/onelimit/) and [recorded local races](https://rudrabhaskar9439.github.io/onelimit/app/?mode=proof)
+- [Machine-readable review index](review.json) and [verified live evidence](LIVE-EVIDENCE.md)
 - [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
 - [YouTube walkthrough · 4:00](https://youtu.be/Z9fnmxb-xcQ) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
 

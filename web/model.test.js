@@ -71,11 +71,11 @@ test('receipt tracing replaces a preconfirmed receipt with its canonical block',
     getTransactionReceipt: async ({ hash }) => {
       assert.equal(hash, tx.transactionHash);
       refreshed++;
-      return { ...tx, blockHash: '0xcanonical' };
+      return { ...tx, blockHash: '0xcanonical', l1Fee: '0x10' };
     },
   } };
   const point = await chainPoint(client, tx, 'Source decided', performance.now());
   assert.equal(refreshed, 1);
   assert.equal(point.blockHash, '0xcanonical');
-  assert.equal(point.gasCostWei, '220');
+  assert.equal(point.gasCostWei, '236');
 });

@@ -18,8 +18,10 @@ export async function captureEvidence(clients, manifest, trial) {
   for (const point of trial.timeline) {
     const [side, client] = Object.entries(clients).find(([, network]) => network.public.chain.id === point.chain) ?? [];
     if (!client) throw new Error(`Unexpected chain ${point.chain}`);
-    const receipt = await client.public.getTransactionReceipt({ hash: point.hash });
-    const block = await client.public.getBlock({ blockNumber: receipt.blockNumber });
+    const [receipt, block] = await Promise.all([
+      client.public.getTransactionReceipt({ hash: point.hash }),
+      client.public.getBlock({ blockNumber: BigInt(point.block) }),
+    ]);
     if (receipt.status !== 'success' || block.hash !== receipt.blockHash || receipt.blockHash !== point.blockHash
         || String(receipt.blockNumber) !== point.block || Number(block.timestamp) !== point.timestamp) {
       throw new Error(`Receipt differs from the recorded canonical block for ${point.hash}`);
@@ -38,7 +40,11 @@ export async function captureEvidence(clients, manifest, trial) {
       }
     } else if (side === 'lasna' && manifest.coordinator) {
       const event = eventFrom(receipt, coordinatorAbi, 'Routed', manifest.coordinator.address);
-      if (event && event.args.transferId === trial.transferId && [1, 2].includes(event.args.stage)) {
+      if (point.reactiveStage !== undefined &&
+          (event?.args.transferId !== trial.transferId || event?.args.stage !== point.reactiveStage)) {
+        throw new Error(`Missing the recorded Reactive stage in ${point.hash}`);
+      }
+      if (event && event.args.transferId === trial.transferId && [1, 2, 3].includes(event.args.stage)) {
         phases.set(`react${event.args.stage}`, { receipt, event, point, side });
       }
     }
@@ -69,14 +75,24 @@ export async function captureEvidence(clients, manifest, trial) {
   if (['omni', 'anvil-omni'].includes(manifest.transport)) {
     const begin = phases.get('react1');
     const end = phases.get('react2');
+    const acknowledgement = phases.get('react3');
     if (!begin || !end || begin.event.args.outcome !== 0 || end.event.args.outcome !== expected) {
       throw new Error('Missing Reactive trace for the request and source decision');
+    }
+    if (acknowledgement && acknowledgement.event.args.outcome !== expected) {
+      throw new Error('Reactive acknowledgement has the wrong outcome');
     }
   }
 
   const fill = phases.get('fill');
   if (trial.status === 'filled') {
     if (!fill || fill.point.hash !== credit.point.hash) throw new Error('Waiting order did not fill inside the credit callback');
+    if (trial.originToFillSeconds != null && trial.originToFillSeconds !== fill.point.timestamp - request.point.timestamp) {
+      throw new Error('Reported latency does not match the canonical block timestamps');
+    }
+    if (trial.observedMs != null && trial.observedMs !== Math.max(0, fill.point.elapsedMs - request.point.elapsedMs)) {
+      throw new Error('Reported observer latency does not match the recorded receipt observations');
+    }
     const destination = manifest.chains[credit.side];
     const swap = eventFrom(fill.receipt, swapAbi, 'Swap', destination.manager);
     const out = fill.event.args.amountOut;

@@ -1,0 +1,18 @@
+# OneLimit
+
+> Every Second Counts entry for the Reactive Omni Buildathon. OneLimit enforces a shared USDC spending cap across Base Sepolia and Unichain Sepolia. Reactive Lasna routes allowance release and credit callbacks. The destination callback can settle the pending Uniswap v4 swap.
+
+## Evidence and verification
+
+- [Review index](https://raw.githubusercontent.com/RudraBhaskar9439/onelimit/main/review.json): rubric references, deployment addresses, ordered transaction hashes, latency units, comparison scope, and verification commands.
+- [Published testnet records](https://raw.githubusercontent.com/RudraBhaskar9439/onelimit/main/public/live-evidence.json): canonical receipt coordinates for the fill, denial, deferred settlement, and control trials.
+- [Live evidence report](https://github.com/RudraBhaskar9439/onelimit/blob/main/LIVE-EVIDENCE.md): explorer links and latency methodology.
+- [Receipt verifier](https://github.com/RudraBhaskar9439/onelimit/blob/main/scripts/verify-evidence.mjs): reads the published records and checks them against public RPCs.
+
+## Source and demo
+
+- [README](https://github.com/RudraBhaskar9439/onelimit#readme): architecture, trade race, test coverage, and testnet assumptions.
+- [Reactive coordinator](https://github.com/RudraBhaskar9439/onelimit/blob/main/src/OneLimitCoordinator.sol): Lasna subscriptions and callback routing.
+- [Trading vault](https://github.com/RudraBhaskar9439/onelimit/blob/main/src/TradingVault.sol): custody, allowance accounting, and same-callback settlement.
+- [Judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4): 2:54 demo.
+- [Live dashboard](https://rudrabhaskar9439.github.io/onelimit/app/?mode=live): deployed vault balances and activity.

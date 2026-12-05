@@ -38,7 +38,7 @@ export async function chainPoint(client, receipt, phase, started) {
     timestamp: Number(block.timestamp),
     elapsedMs,
     gasUsed: receipt.gasUsed.toString(),
-    gasCostWei: (receipt.gasUsed * receipt.effectiveGasPrice + (receipt.l1Fee ?? 0n)).toString(),
+    gasCostWei: (receipt.gasUsed * receipt.effectiveGasPrice + BigInt(receipt.l1Fee ?? 0n)).toString(),
   };
 }
 

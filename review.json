@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "OneLimit",
+    "track": "Every Second Counts",
+    "deploymentEnvironment": "public-testnet",
+    "urls": {
+      "repository": "https://github.com/RudraBhaskar9439/onelimit",
+      "buildathon": "https://dorahacks.io/hackathon/reactive-omni-buildathon/detail",
+      "rubric": "https://blog.reactive.network/reactive-omni-buildathon-last-push-before-the-finish-line/",
+      "judgingVideo": "https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4",
+      "walkthrough": "https://youtu.be/Z9fnmxb-xcQ",
+      "simulator": "https://rudrabhaskar9439.github.io/onelimit/app/",
+      "liveDashboard": "https://rudrabhaskar9439.github.io/onelimit/app/?mode=live"
+    }
+  },
+  "reviewByCriterion": {
+    "execution": {
+      "liveReceipts": "public/live-evidence.json",
+      "evidenceReport": "LIVE-EVIDENCE.md"
+    },
+    "integration": {
+      "coordinator": "src/OneLimitCoordinator.sol",
+      "vault": "src/TradingVault.sol",
+      "swapAdapter": "src/UniswapV4Swap.sol"
+    },
+    "usefulness": {
+      "raceDemo": "https://rudrabhaskar9439.github.io/onelimit/app/",
+      "allowanceCases": "README.md#what-the-race-proves",
+      "localReceipts": "public/local-proof.json"
+    },
+    "craft": {
+      "demoGuide": "DEMO.md",
+      "architecture": "media/OneLimit-Architecture.excalidraw",
+      "contractTests": "test/",
+      "webTests": [
+        "web/model.test.js",
+        "web/chain.test.js"
+      ]
+    }
+  },
+  "verifiedLiveFill": {
+    "session": "judging-03",
+    "deploymentManifest": "deployments/omni-judging-03.json",
+    "transport": "omni",
+    "budgetId": "0xe4245c135fca3186cc9a9a07d742874bc4c097e2c15627cad636ecc0aea3eb74",
+    "orderId": "0x713347a870cd3fd9c3540b3986053f16bb2997cf18fb6eaaec03e029832c58b3",
+    "transferId": "0xa0a2833cc40ef1ba4a7318bbe1bd87627e07020de93e505a3a034ffff1f6029d",
+    "contracts": {
+      "baseSepolia": {
+        "chainId": 84532,
+        "address": "0x663fA9A4613F91a945Fe8d898590fEED407ea3bD",
+        "explorer": "https://sepolia.basescan.org"
+      },
+      "unichainSepolia": {
+        "chainId": 1301,
+        "address": "0x0F12Da17eCdd12517b988c31a635210e03D89313",
+        "explorer": "https://sepolia.uniscan.xyz"
+      },
+      "reactiveLasna": {
+        "chainId": 5318007,
+        "address": "0x5bCBAA0AA971443278b9D54d40fcD288fc70a979",
+        "explorer": "https://lasna.reactscan.net"
+      }
+    },
+    "transactions": {
+      "requestAllowance": {
+        "chainId": 1301,
+        "transactionHash": "0x12dc7a5884c339995acdd8ca7bdb223d64d8336d26f0ae85ea430bbc18edff3f"
+      },
+      "routeSourceCallback": {
+        "chainId": 5318007,
+        "transactionHash": "0x0355729635455441b6a2d498fb457e7fb19e97fdb1ef5440249ca2112175e823"
+      },
+      "sourceDecision": {
+        "chainId": 84532,
+        "transactionHash": "0xb4003c24c29c55cab7d7c84f332a6fe58e290a5b058337a7e3d5141c5d5369d6"
+      },
+      "routeDestinationCallback": {
+        "chainId": 5318007,
+        "transactionHash": "0xb702dd043196949578ae672617a79579c501b5d38b6e2b4638879df342d585fe"
+      },
+      "creditAndFill": {
+        "chainId": 1301,
+        "transactionHash": "0xb6b998b8cece5204a9562ffb0d2d96a03a07a4508dbad732f9aa043842172293"
+      },
+      "acknowledgeCompletion": {
+        "chainId": 5318007,
+        "transactionHash": "0x8fb0add1b52559aa517c7b7d9ad09f4a3c4e993228f39678bfee716b77b57a7b"
+      }
+    },
+    "swap": {
+      "inputSymbol": "dUSDC",
+      "inputDecimals": 6,
+      "inputBaseUnits": "400000000",
+      "ownerPayoutBaseUnits": "197637578927178075",
+      "outputSymbol": "dWETH",
+      "outputDecimals": 18
+    },
+    "latency": {
+      "requestToFillBlockSeconds": 3,
+      "requestToFillObserverMilliseconds": 5957,
+      "method": "LIVE-EVIDENCE.md#measurement-method"
+    },
+    "recordedFinalBudgetBaseUnits": {
+      "base": {
+        "available": "100000000",
+        "spent": "0"
+      },
+      "unichain": {
+        "available": "0",
+        "spent": "400000000"
+      }
+    }
+  },
+  "pairedControls": {
+    "quoteWindowSeconds": 30,
+    "attemptsPerTransport": 1,
+    "rows": [
+      {
+        "transport": "omni",
+        "outcome": "filled",
+        "blockSeconds": 3,
+        "observerMilliseconds": 5957,
+        "evidenceType": "canonical-testnet-receipts"
+      },
+      {
+        "transport": "keeper",
+        "outcome": "filled",
+        "blockSeconds": 15,
+        "observerMilliseconds": 14312,
+        "evidenceType": "canonical-testnet-receipts"
+      },
+      {
+        "transport": "fixed",
+        "outcome": "fixed-cap-denied",
+        "blockSeconds": null,
+        "observerMilliseconds": null,
+        "evidenceType": "read-only-simulation"
+      }
+    ]
+  },
+  "verification": {
+    "setup": [
+      "npm ci",
+      "forge build"
+    ],
+    "liveReceipts": "npm run verify:evidence -- public/live-evidence.json",
+    "expectedLiveReceiptCount": 22,
+    "expectedCompleteDecisionPaths": 4,
+    "tests": "npm test",
+    "localRehearsal": "npm run demo:local -- --controls",
+    "reactiveMcp": "https://mcp.rnk.dev/mcp",
+    "reactiveMcpDocumentation": "https://blog.reactive.network/reactive-mcp-live-diagnosis-for-reactive-contracts/"
+  },
+  "limitations": "README.md#testnet-scope"
+}

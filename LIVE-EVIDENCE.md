@@ -2,7 +2,7 @@
 
 The records below were checked against canonical public testnet receipts. The fill verification matches the allowance transfer, the v4 PoolManager swap, and the owner payout in the same callback transaction.
 
-[Product site](https://rudrabhaskar9439.github.io/onelimit/) · [Live dashboard](https://rudrabhaskar9439.github.io/onelimit/app/?mode=live) · [Raw evidence](public/live-evidence.json)
+[Product site](https://rudrabhaskar9439.github.io/onelimit/) · [Live dashboard](https://rudrabhaskar9439.github.io/onelimit/app/?mode=live) · [Raw evidence](public/live-evidence.json) · [Review index](review.json) · [Recheck the receipts](README.md#verify-the-published-receipts)
 
 ## Primary contract addresses
 
@@ -112,4 +112,4 @@ Each row is a single attempt with a fresh budget and the same quote window. The 
 
 ## Measurement method
 
-The chain-time measurement subtracts the Unichain origin-request block timestamp from the fill block timestamp. The observer measures elapsed time between receipt observations using a monotonic clock while polling every 350 ms between batches of RPC calls. Failed attempts remain in the report. A small number of trials provides evidence of execution and individual latency, with limited support for general performance comparisons.
+The chain-time measurement subtracts the Unichain origin-request block timestamp from the fill block timestamp. The observer measures elapsed time between receipt observations using a monotonic clock while polling every 350 ms between batches of RPC calls. Both measurements end at the destination callback. The Lasna acknowledgement is recorded separately as the transfer closure. Failed attempts remain in the report. A small number of trials provides evidence of execution and individual latency, with limited support for general performance comparisons.

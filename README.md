@@ -6,13 +6,13 @@ OneLimit lets a trading agent use one budget across two prefunded vaults. When a
 
 Built for the [Reactive Omni Buildathon](https://dorahacks.io/hackathon/reactive-omni-buildathon/detail) · **Every Second Counts**
 
-**[Watch the walkthrough on YouTube · 4:00](https://youtu.be/Z9fnmxb-xcQ)** · [Try the simulator](https://rudrabhaskar9439.github.io/onelimit/app/) · [Open the live testnet](https://rudrabhaskar9439.github.io/onelimit/app/?mode=live) · [Verify the receipts](LIVE-EVIDENCE.md)
-
-[![OneLimit live testnet dashboard showing a 500 dUSDC cap, 400 spent, and 100 available. Click to watch the walkthrough.](media/OneLimit-Demo-Preview.jpg)](https://youtu.be/Z9fnmxb-xcQ)
+**[Watch the judging demo · 2:54](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)** · [YouTube walkthrough · 4:00](https://youtu.be/Z9fnmxb-xcQ) · [Try the simulator](https://rudrabhaskar9439.github.io/onelimit/app/) · [Open the live testnet](https://rudrabhaskar9439.github.io/onelimit/app/?mode=live)
 
 ## Verified live run
 
-On Unichain Sepolia, a Reactive callback credited the requested allowance and settled a **400 dUSDC Uniswap v4 swap**. The request and fill blocks were **3 seconds** apart. A separate observer measured **5.957 seconds** between seeing the two receipts. [Open the fill transaction](https://sepolia.uniscan.xyz/tx/0xb6b998b8cece5204a9562ffb0d2d96a03a07a4508dbad732f9aa043842172293) · [Trace the request across all three networks](LIVE-EVIDENCE.md#judging-03--filled)
+On Unichain Sepolia, a Reactive callback credited the requested allowance and settled a **400 dUSDC Uniswap v4 swap**. The request and fill blocks were **3 seconds** apart. An RPC observer measured **5.957 seconds** between seeing the two receipts. [Open the fill transaction](https://sepolia.uniscan.xyz/tx/0xb6b998b8cece5204a9562ffb0d2d96a03a07a4508dbad732f9aa043842172293) · [Trace the request across all three networks](LIVE-EVIDENCE.md#judging-03--filled)
+
+[![OneLimit live testnet dashboard showing a 500 dUSDC cap, 400 spent, and 100 available. Click to watch the walkthrough.](media/OneLimit-Demo-Preview.jpg)](https://youtu.be/Z9fnmxb-xcQ)
 
 | Transport | Attempts | Fills | Request to fill by block time | Observer time |
 | --- | ---: | ---: | ---: | ---: |
@@ -21,6 +21,31 @@ On Unichain Sepolia, a Reactive callback credited the requested allowance and se
 | Fixed allowance | 1 | 0 | — | — |
 
 Each comparison used a fresh budget and the same 30-second quote window. The fixed-allowance control checked the expected rejection by simulation. The [full evidence report](LIVE-EVIDENCE.md#trials) also includes a source denial and a credit that deferred settlement. With one paired attempt per transport, the numbers describe the observed runs.
+
+## Review the submission
+
+| Judging criterion | What to inspect | Evidence |
+| --- | --- | --- |
+| Execution | Trace the allowance request, source debit, destination fill, and final acknowledgement across three testnets. | [Contract addresses](LIVE-EVIDENCE.md#primary-contract-addresses) · [Successful run](LIVE-EVIDENCE.md#judging-03--filled) |
+| Integration | Follow the Reactive subscriptions and the two callbacks. The source vault debits before the destination credits, and the destination can settle in the credit callback. | [Lasna coordinator](src/OneLimitCoordinator.sol) · [Trading vault](src/TradingVault.sol) |
+| Usefulness | Run the same orders in both sequences. The demo shows how one cap behaves when an order needs allowance and another order competes for it. | [Race simulator](https://rudrabhaskar9439.github.io/onelimit/app/) · [Two outcomes](#what-the-race-proves) |
+| Craft | Reproduce the two orderings and inspect the invariant, callback replay, and Uniswap v4 tests. | [Local verification](#test-coverage) · [Architecture board](media/OneLimit-Architecture.excalidraw) |
+
+The [review index](review.json) maps these claims to source files, deployed addresses, ordered transaction hashes, and commands. [llms.txt](llms.txt) is a short entry point for automated reviewers. The four criteria come from the [organizer’s published rubric](https://blog.reactive.network/reactive-omni-buildathon-last-push-before-the-finish-line/).
+
+### Verify the published receipts
+
+With Node.js 24 or newer, Foundry, and access to the public testnet RPCs, run these commands from the repository root.
+
+```sh
+npm ci
+forge build
+npm run verify:evidence -- public/live-evidence.json
+```
+
+The verifier reads the canonical blocks and transaction logs. It checks the source debit decision, the Reactive routing stages, the matching destination credit, and the PoolManager swap and owner payout in the fill receipt. It checks block latency against the canonical timestamps and observer latency against the recorded receipt observations. Expected output for the published dataset is **22 live receipts and 4 complete decision paths**. The fixed-allowance control is a recorded read-only simulation. [Evidence file](public/live-evidence.json) · [Verifier source](scripts/verify-evidence.mjs)
+
+Reactive MCP can inspect the Lasna coordinator’s subscriptions and trace its reactive transactions using the address and hashes in the review index. [Reactive MCP documentation](https://blog.reactive.network/reactive-mcp-live-diagnosis-for-reactive-contracts/)
 
 ## What the race proves
 
@@ -31,7 +56,7 @@ Giving both chains the full budget risks overspending. A fixed split can strand 
 | Base releases 200 | Keeps 100 of allowance. Its competing 300 order is denied. | Receives 200 and fills the 400 order. | 400 dUSDC |
 | Base fills its 300 order | Spends 300 and denies the release request. | Keeps its original 200. The 400 order stays unfilled. | 300 dUSDC |
 
-Run both orderings in the [simulator](https://rudrabhaskar9439.github.io/onelimit/app/), then switch to [Local proof](https://rudrabhaskar9439.github.io/onelimit/app/?mode=proof) to inspect the recorded Anvil receipts. The simulator and receipt viewer work without a wallet.
+The verified live evidence includes the Base-first denial. The competing Base order in the successful fill scenario was checked by simulation. Run both orderings in the [simulator](https://rudrabhaskar9439.github.io/onelimit/app/), then switch to [Local proof](https://rudrabhaskar9439.github.io/onelimit/app/?mode=proof) to inspect the recorded Anvil receipts. The simulator and receipt viewer work without a wallet.
 
 ## Architecture
 
@@ -127,6 +152,6 @@ npm run verify:evidence -- results/benchmark.json
 
 Each demo deployment has one agent, one swap route per chain, and one in-flight allowance transfer. A credit can survive an expired quote or failed minimum-output check. The vault applies each transfer once and can re-announce a recorded request, decision, or acknowledgement for a retry.
 
-The live path treats the source event observed by Reactive as canonical. If the source chain rolls back a debit after the destination has credited it, the chains can diverge. A deployment for real funds would require a source-finality policy.
+The testnet vaults use demo tokens and treat the source event observed by Reactive as canonical. If the source chain rolls back a debit after the destination has credited it, the chains can diverge. A deployment for real funds would require a source-finality policy.
 
 [MIT license](LICENSE)
