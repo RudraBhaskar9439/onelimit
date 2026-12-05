@@ -1,0 +1,162 @@
+1
+00:00:00,450 --> 00:00:04,160
+One Limit gives a trading agent one cap across
+Base and Unichain. When
+
+2
+00:00:04,200 --> 00:00:07,910
+a good quote appears on a chain with too
+little budget, Reactive moves
+
+3
+00:00:07,950 --> 00:00:11,660
+unused spending allowance and can fill the
+waiting swap.
+
+4
+00:00:18,450 --> 00:00:22,268
+We start with five hundred demo U.S.D.C. Base
+has three hundred and Unichain
+
+5
+00:00:22,308 --> 00:00:26,127
+has two hundred. A four hundred Unichain order
+requests another two hundred while
+
+6
+00:00:26,167 --> 00:00:29,985
+a competing three hundred order can land on
+Base.
+
+7
+00:00:37,450 --> 00:00:40,661
+These are local Anvil receipts. The swaps run
+through Uniswap version four, with
+
+8
+00:00:40,701 --> 00:00:43,912
+simulated Reactive delivery.
+
+9
+00:00:44,452 --> 00:00:47,484
+If Base releases first, it keeps one hundred.
+Unichain gets the credit and
+
+10
+00:00:47,524 --> 00:00:50,557
+fills the four hundred order. Credit, swap,
+and owner payout are in the
+
+11
+00:00:50,597 --> 00:00:53,630
+same transaction.
+
+12
+00:00:54,170 --> 00:00:57,485
+If Base trades first, its vault denies the
+request. Unichain stays at two
+
+13
+00:00:57,525 --> 00:01:00,840
+hundred and the four hundred order never
+fills. Both outcomes keep total spending
+
+14
+00:01:00,880 --> 00:01:04,196
+within the five hundred cap.
+
+15
+00:01:15,450 --> 00:01:19,752
+Each vault holds its own tokens. The agent
+signs orders, and the owner
+
+16
+00:01:19,792 --> 00:01:24,094
+receives swap output locally. Only allowance
+moves across chains.
+
+17
+00:01:24,634 --> 00:01:28,466
+The dashboard reads chain data. The Lasna
+coordinator watches events on both vaults
+
+18
+00:01:28,506 --> 00:01:32,338
+and routes callbacks through the configured
+network proxies.
+
+19
+00:01:39,450 --> 00:01:43,653
+The destination emits a request with the
+order, amount, and deadline. Lasna asks
+
+20
+00:01:43,693 --> 00:01:47,897
+Base to release allowance. Base debits first
+and emits its decision.
+
+21
+00:01:48,437 --> 00:01:52,170
+Lasna relays the result. Unichain applies it
+only once and tries the pending
+
+22
+00:01:52,210 --> 00:01:55,943
+swap inside the credit callback. The
+destination acknowledges the outcome so the
+coordinator
+
+23
+00:01:55,983 --> 00:01:59,717
+can accept another transfer.
+
+24
+00:02:00,257 --> 00:02:03,433
+A late or unfillable quote can keep the
+credited allowance for a fresh
+
+25
+00:02:03,473 --> 00:02:06,649
+order. The same transfer can never credit
+twice.
+
+26
+00:02:16,450 --> 00:02:19,974
+Available allowance, spent input, and
+allowance in transit always reconcile to the
+original
+
+27
+00:02:20,014 --> 00:02:23,539
+cap in the tested scenarios.
+
+28
+00:02:24,079 --> 00:02:28,148
+Tests cover both race outcomes, expired
+quotes, retries, rejected callbacks, and
+Uniswap version
+
+29
+00:02:28,188 --> 00:02:32,258
+four on both testnet forks. Production would
+require a release proof policy for
+
+30
+00:02:32,298 --> 00:02:36,368
+origin reorganizations.
+
+31
+00:02:40,450 --> 00:02:44,586
+The public repository includes code, setup,
+the editable architecture, and verified local
+receipts.
+
+32
+00:02:44,626 --> 00:02:48,761
+The live judging checklist calls for deployed
+addresses, end-to-end callback hashes, and
+measured
+
+33
+00:02:48,801 --> 00:02:52,937
+latency.
