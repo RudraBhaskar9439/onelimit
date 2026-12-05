@@ -18,6 +18,10 @@ The site opens on the product page. Visit `/docs/` for the developer guide and `
 
 For a production-shaped local preview, run `npm run build && npm run preview`. The three routes have independent HTML entry points and work on a static host. The browser reads public chain RPCs and signs through the configured agent wallet. The vaults and Reactive coordinator execute the protocol. The frontend never needs a deployment key.
 
+## Architecture
+
+Open [the editable Excalidraw board](media/OneLimit-Architecture.excalidraw) in [Excalidraw](https://excalidraw.com/) or read the [three-panel preview](media/OneLimit-Architecture.png). The board covers custody and signing, the Reactive callback sequence, and race outcomes and recovery.
+
 ## What the race proves
 
 The cap starts with 300 USDC on Base and 200 on Unichain. A 400 USDC Unichain order needs 200 more.
