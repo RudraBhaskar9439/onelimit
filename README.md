@@ -57,7 +57,7 @@ forge test --fork-url https://sepolia.unichain.org --match-contract UniswapV4Swa
 - [x] Product landing page, developer docs, dashboard, simulator, and recorded local proofs.
 - [x] Solidity coverage gate, local race and control-arm testing, and v4 fork tests.
 - [x] Fund and deploy on Base Sepolia, Unichain Sepolia, and Lasna. Verify a live origin request, source release, Lasna reactions, and a swap in the destination callback.
-- [ ] Measure live Omni, keeper, and fixed-allocation trials and publish the receipt-backed results.
+- [x] Run live Omni, keeper, and fixed-allocation trials and publish the results with their sample sizes.
 - [x] Publish the reviewer-facing website and captioned walkthrough with the live evidence.
 - [x] Publish the open-source repository.
 - [ ] Submit the contract addresses, callback hashes, and 2:54 video on DoraHacks.

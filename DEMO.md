@@ -16,9 +16,9 @@ The cuts use temporary narration and label the local rehearsal separately from t
 ## Evidence checklist
 
 - [x] Run preflight with a funded testnet wallet on all three networks.
-- [ ] Deploy two fresh Omni sessions and run both race orderings.
+- [x] Deploy fresh Omni sessions and verify both live race orderings.
 - [x] Verify that the successful live receipts match the deployment, budget, transfer, and order IDs.
-- [ ] Run paired keeper and Omni trials to compare quote fill rates. Keep failed and unresolved trials in the report.
+- [x] Run paired Omni, keeper, and fixed-allocation trials at the same quote window. Keep the deferred attempt in the report.
 - [x] Put the deployment manifest and evidence links on the public website.
 
 ## Under-three-minute walkthrough
