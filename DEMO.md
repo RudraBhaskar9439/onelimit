@@ -9,17 +9,17 @@
 
 - [Public product site](https://rudrabhaskar9439.github.io/onelimit/) and [recorded local races](https://rudrabhaskar9439.github.io/onelimit/app/?mode=proof)
 - [Editable Excalidraw scene](media/OneLimit-Architecture.excalidraw) and [architecture preview](media/OneLimit-Architecture.png)
-- [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging-length rehearsal](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
+- [Four-minute walkthrough](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Full-Walkthrough.mp4) and [2:54 judging cut](https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4)
 
-The cuts use temporary narration and show verified local receipts. Update the judging cut with public testnet addresses, real callback receipts, and full-loop measurements before using it as the final DoraHacks video.
+The cuts use temporary narration and label the local rehearsal separately from the live callback evidence. See [the live receipt report](LIVE-EVIDENCE.md) for the main deployment and measurements.
 
-## Before recording
+## Evidence checklist
 
-- [ ] Run preflight with a funded testnet wallet on all three networks.
+- [x] Run preflight with a funded testnet wallet on all three networks.
 - [ ] Deploy two fresh Omni sessions and run both race orderings.
-- [ ] Verify that the live receipts match the deployment, budget, transfer, and order IDs.
+- [x] Verify that the successful live receipts match the deployment, budget, transfer, and order IDs.
 - [ ] Run paired keeper and Omni trials to compare quote fill rates. Keep failed and unresolved trials in the report.
-- [ ] Put the deployment manifest in the website so activity links point to live receipts.
+- [x] Put the deployment manifest and evidence links on the public website.
 
 ## Under-three-minute walkthrough
 
@@ -34,4 +34,8 @@ The cuts use temporary narration and show verified local receipts. Update the ju
 
 **Reactive integration** · The Lasna coordinator subscribes to both vaults. It checks the origin chain and contract and waits for the recorded source decision before requesting credit. Both vaults authenticate callbacks and apply each transfer once.
 
-**Copy in after live verification** · Public repository link, deployment addresses, origin/Lasna/destination explorer links for each race, benchmark report, and video URL. The repository is public.
+- **Public source** · https://github.com/RudraBhaskar9439/onelimit
+- **Live dashboard** · https://rudrabhaskar9439.github.io/onelimit/app/?mode=live
+- **Demo video** · https://rudrabhaskar9439.github.io/onelimit/media/OneLimit-Judging-Cut.mp4
+- **Contracts and event-to-callback evidence** · https://github.com/RudraBhaskar9439/onelimit/blob/main/LIVE-EVIDENCE.md
+- **Measured live fill** · 3 seconds by Unichain block timestamps and 5.957 seconds between RPC receipt observations.

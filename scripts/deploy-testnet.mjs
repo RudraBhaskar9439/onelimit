@@ -59,12 +59,25 @@ async function main() {
   if (!ready) throw new Error('Fund the configured test wallet on the networks marked unready before broadcasting.');
   execFileSync('forge', ['build', '--offline'], { stdio: 'inherit' });
   const deploymentName = `${transport}-${session}`;
-  const step = await stepRunner(`deployments/${deploymentName}.journal.local.json`, {
+  const journalPath = `deployments/${deploymentName}.journal.local.json`;
+  let saved;
+  try {
+    saved = JSON.parse(await readFile(journalPath, 'utf8')).config;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const legacy = saved && saved.callbackGas === undefined;
+  const callbackGas = BigInt(process.env.ONELIMIT_CALLBACK_GAS ?? saved?.callbackGas ?? (legacy ? '650000' : '1000000'));
+  if (callbackGas < 100_000n || callbackGas > 2_000_000n || legacy && callbackGas !== 650_000n) {
+    throw new Error('Use 100000–2000000 units of callback gas and preserve the gas limit of a resumed deployment.');
+  }
+  const step = await stepRunner(journalPath, {
     owner, agent, session, transport,
+    ...(!legacy && { callbackGas: callbackGas.toString() }),
     lasnaReserve: process.env.ONELIMIT_LASNA_RESERVE ?? '0.2',
     callbackReserve: process.env.ONELIMIT_CALLBACK_RESERVE ?? '0.005',
   });
-  const manifest = await deploySuite({ clients, owner, agent, session, transport, step });
+  const manifest = await deploySuite({ clients, owner, agent, session, transport, step, callbackGas });
   const path = `deployments/${deploymentName}.json`;
   await writeJSON(path, manifest);
   console.log(`Deployment complete. Manifest: ${path}`);

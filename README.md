@@ -48,20 +48,25 @@ forge test --fork-url https://sepolia.base.org --match-contract UniswapV4SwapTes
 forge test --fork-url https://sepolia.unichain.org --match-contract UniswapV4SwapTest --no-storage-caching
 ```
 
+## Verified live run
+
+[Open the live dashboard](https://rudrabhaskar9439.github.io/onelimit/app/?mode=live) or [check the deployed addresses and receipt hashes](LIVE-EVIDENCE.md). The successful testnet callback credited allowance and swapped 400 dUSDC in the same transaction. The full loop took 3 seconds by Unichain block timestamps and 5.957 seconds between observer receipt reads.
+
 ## Submission checklist
 
 - [x] Product landing page, developer docs, dashboard, simulator, and recorded local proofs.
 - [x] Solidity coverage gate, local race and control-arm testing, and v4 fork tests.
-- [ ] Fund the dedicated deployer on Base Sepolia, Unichain Sepolia, and Lasna. Run live deployment and both receipt-backed race orderings.
+- [x] Fund and deploy on Base Sepolia, Unichain Sepolia, and Lasna. Verify a live origin request, source release, Lasna reactions, and a swap in the destination callback.
 - [ ] Measure live Omni, keeper, and fixed-allocation trials and publish the receipt-backed results.
-- [ ] Record the live judging walkthrough and publish the reviewer-facing website with the verified deployment manifest.
-- [ ] Make the repository public when ready for judging and submit the contract addresses, callback transaction hashes, and video on DoraHacks.
+- [x] Publish the reviewer-facing website and captioned walkthrough with the live evidence.
+- [x] Publish the open-source repository.
+- [ ] Submit the contract addresses, callback hashes, and 2:54 video on DoraHacks.
 
 ## Live testnet deployment
 
 The live path uses the official Reactive system and callback proxies on Lasna, Base Sepolia, and Unichain Sepolia. The adapter settles directly through PoolManager's unlock callback. Deployment seeds a dedicated demo-token pool per chain and journals transaction hashes to resume interrupted runs.
 
-Preflight is read-only. Set `ONELIMIT_DEPLOYER_ADDRESS` for a balance check. Optional RPC and signer settings are listed in `.env.example`. Point `ONELIMIT_PRIVATE_KEY_FILE` at a permission-restricted local key file for a dedicated faucet-funded test wallet. The signer needs Base Sepolia ETH, Unichain Sepolia ETH, and Lasna lREACT. An optional `ONELIMIT_AGENT_ADDRESS` also needs gas on the two vault chains. Preflight reserve amounts are initial estimates.
+Preflight is read-only. Set `ONELIMIT_DEPLOYER_ADDRESS` for a balance check. Optional RPC and signer settings are listed in `.env.example`. Point `ONELIMIT_PRIVATE_KEY_FILE` at a permission-restricted local key file for a dedicated faucet-funded test wallet. The signer needs Base Sepolia ETH, Unichain Sepolia ETH, and Lasna lREACT. An optional `ONELIMIT_AGENT_ADDRESS` also needs gas on the two vault chains. Preflight reserve amounts are initial estimates. The live deployment requests 1,000,000 callback gas units by default so the network proxy can perform its accounting and leave sufficient gas for settlement.
 
 ```sh
 npm run deploy:testnet -- --preflight
@@ -105,6 +110,6 @@ Duplicate events can schedule a retry after a three-second cooldown on Lasna. Th
 
 Live credit relies on the release event observed by Omni. If an origin reorganization rolls back that release after the destination credits it, the chains can diverge. The prototype uses faucet funds and demo assets. Production would require a release-proof policy appropriate for real funds.
 
-Local and fork tests exercise swaps and allowance recovery. The live deployment, benchmark measurements, and submission video depend on a funded testnet signer. See [the demo checklist](DEMO.md) for the final evidence.
+Local and fork tests exercise swaps and allowance recovery. The live telemetry and explorer links are in [the evidence report](LIVE-EVIDENCE.md). See [the demo checklist](DEMO.md) for the judging package.
 
 [Reactive’s origin-finality model](https://blog.reactive.network/intents-solvers-and-borrowed-certainty/) · [Reactive callback authentication](https://dev.reactive.network/callback-contracts) · [Buildathon track and judging rules](https://blog.reactive.network/reactive-omni-buildathon-thirty-days-to-find-out-what-one-second-buys/)

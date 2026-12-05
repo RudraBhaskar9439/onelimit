@@ -2,6 +2,7 @@ import {
   createPublicClient, createWalletClient, custom, defineChain, getAddress, http, isAddress, keccak256, parseAbi, parseUnits,
   stringToHex, zeroAddress,
 } from 'viem';
+import { readLogWindow } from './log-window.js';
 
 const vaultAbi = parseAbi([
   'function available() view returns (uint256)',
@@ -116,12 +117,10 @@ export async function readActivity(clients) {
     const start = BigInt(config.fromBlock);
     if (start > toBlock) return [];
     const recent = toBlock > 1200n ? toBlock - 1200n : 0n;
-    const logs = await rpc.getLogs({
+    const logs = await readLogWindow(rpc, {
       address: config.vault ?? config.address,
       events: side === 'lasna' ? [reaction] : vaultAbi.filter((item) => item.type === 'event'),
-      fromBlock: start > recent ? start : recent,
-      toBlock,
-    });
+    }, start > recent ? start : recent, toBlock);
     const last = logs.slice(-8);
     const times = new Map();
     await Promise.all([...new Set(last.map((log) => log.blockNumber))].map(async (blockNumber) => {

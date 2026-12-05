@@ -4,6 +4,7 @@ import { CAP, DECIMALS, demoSteps, inTransit, localProof, totalAllowance, totalS
 import { readFileSync } from 'node:fs';
 import { summarize } from '../scripts/benchmark.mjs';
 import { parseOrder, validateDeployment } from './chain.js';
+import { chainPoint } from '../scripts/receipts.mjs';
 
 test('preview preserves 500 USDC throughout both race outcomes', () => {
   for (const winner of ['base', 'unichain']) {
@@ -48,4 +49,33 @@ test('checked-in local receipt report renders both conserved race outcomes', () 
   assert.equal(proof.unichain.events.length, proof.unichain.trial.verified.receiptCount);
   input.trials[0].budget.base.available = '101000000';
   assert.throws(() => localProof(input), /does not reconcile/);
+});
+
+test('benchmark uses canonical block timestamps when an observer measurement was unavailable', () => {
+  const [row] = summarize([
+    { transport: 'omni', quoteSeconds: 30, status: 'filled', originToFillSeconds: 4, observedMs: null },
+  ]);
+  assert.equal(row.p50ChainSeconds, 4);
+  assert.equal(row.p50ObserverMs, null);
+});
+
+test('receipt tracing replaces a preconfirmed receipt with its canonical block', async () => {
+  const tx = { transactionHash: '0x1234', blockHash: '0xold', blockNumber: 10n, status: 'success', gasUsed: 110n, effectiveGasPrice: 2n };
+  let refreshed = 0;
+  const client = { public: {
+    chain: { id: 84532 },
+    getBlock: async ({ blockNumber }) => {
+      assert.equal(blockNumber, 10n);
+      return { timestamp: 100n, hash: '0xcanonical' };
+    },
+    getTransactionReceipt: async ({ hash }) => {
+      assert.equal(hash, tx.transactionHash);
+      refreshed++;
+      return { ...tx, blockHash: '0xcanonical' };
+    },
+  } };
+  const point = await chainPoint(client, tx, 'Source decided', performance.now());
+  assert.equal(refreshed, 1);
+  assert.equal(point.blockHash, '0xcanonical');
+  assert.equal(point.gasCostWei, '220');
 });

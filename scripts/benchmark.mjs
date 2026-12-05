@@ -4,6 +4,7 @@ import { ContractFunctionRevertedError, parseAbiItem } from 'viem';
 import { accountFromFile } from './deploy-testnet.mjs';
 import { artifact, orderId, writeJSON } from './contracts.mjs';
 import { cap, createClients, unit } from './networks.mjs';
+import { readLogWindow } from '../web/log-window.js';
 import {
   assertBudget, baseMinimum, chainPoint, deliverKeeper, eventFrom, getBudget, sendOrder, unichainMinimum,
 } from './receipts.mjs';
@@ -22,7 +23,7 @@ export function summarize(trials) {
   return [...rows.values()].map(({ transport, quoteSeconds, trials: group }) => {
     const fills = group.filter((trial) => trial.status === 'filled');
     const seconds = fills.map((trial) => trial.originToFillSeconds).sort((a, b) => a - b);
-    const wallMs = fills.map((trial) => trial.observedMs).sort((a, b) => a - b);
+    const wallMs = fills.map((trial) => trial.observedMs).filter(Number.isFinite).sort((a, b) => a - b);
     const pct = (values, p) => values.length ? values[Math.ceil(values.length * p) - 1] : null;
     return {
       transport, quoteSeconds, attempts: group.length, fills: fills.length,
@@ -37,7 +38,8 @@ export function summarize(trials) {
 }
 
 async function collectLogs(client, address, event, transferId, fromBlock) {
-  return client.public.getLogs({ address, event, args: { transferId }, fromBlock, toBlock: 'latest' });
+  const toBlock = await client.public.getBlockNumber();
+  return readLogWindow(client.public, { address, event, args: { transferId } }, fromBlock, toBlock);
 }
 
 async function followOmni(clients, manifest, transferId, startBlocks, started, points) {
@@ -52,10 +54,12 @@ async function followOmni(clients, manifest, transferId, startBlocks, started, p
       ['lasna', manifest.coordinator.address, reactedEvent, 'Lasna reacted'],
       ['unichain', manifest.chains.unichain.vault, creditEvent, 'Credit resolved'],
     ];
-    const batches = await Promise.all(streams.map(([side, address, event]) => (
+    const batches = await Promise.allSettled(streams.map(([side, address, event]) => (
       collectLogs(clients[side], address, event, transferId, startBlocks[side])
     )));
-    for (const [index, logs] of batches.entries()) {
+    for (const [index, batch] of batches.entries()) {
+      if (batch.status === 'rejected') continue;
+      const logs = batch.value;
       const [side, , , phase] = streams[index];
       for (const log of logs) {
         if (side === 'lasna') stages.add(log.args.stage);

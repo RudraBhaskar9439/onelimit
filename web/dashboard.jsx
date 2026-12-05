@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CAP, DECIMALS, INITIAL, demoSteps, inTransit, localProof, scenarioNames, totalAllowance, totalSpent } from './model.js';
-import { Icon as SiteIcon, SiteFooter, SiteHeader, baseURL, routes } from './site.jsx';
+import { Icon as SiteIcon, SiteFooter, SiteHeader, baseURL, routes, sourceURL } from './site.jsx';
 import './styles.css';
 
 const chains = { base: 'Base', unichain: 'Unichain', lasna: 'Reactive' };
@@ -355,6 +355,7 @@ function App() {
         }</div>
         {preview && <button className="reset" onClick={reset}><Icon type="reset" size={15} /> Reset</button>}
         {proof && recorded && <a href={baseURL + 'local-proof.json'} download className="reset">Download receipt report</a>}
+        {mode === 'live' && manifest?.hasLiveEvidence && <a className="reset" href={sourceURL + '/blob/main/LIVE-EVIDENCE.md'}>View verified live runs <SiteIcon name="external" size={14} /></a>}
       </div>
       <div className="dashboard">
         <div className="overview-column">

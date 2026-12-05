@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   encodeAbiParameters, getAddress, keccak256, parseAbiParameters, parseEther, stringToHex, zeroAddress,
 } from 'viem';
@@ -66,19 +67,22 @@ export async function stepRunner(journalPath, config) {
   };
 }
 
-export async function deploySuite({ clients, owner, agent, session, transport, step, local = false }) {
+export async function deploySuite({ clients, owner, agent, session, transport, step, local = false, callbackGas = 650_000n }) {
   const budgetId = keccak256(encodeAbiParameters(parseAbiParameters('string, address, string'), [
     'OneLimit', owner, `${transport}/${session}`,
   ]));
   const useOmni = transport === 'omni';
   const simulatedOmni = transport === 'anvil-omni';
-  const callbackGas = 650_000n;
 
-  async function deploy(key, network, name, args, upstream = false) {
+  async function deployReceipt(key, network, name, args, upstream = false) {
     const contract = await artifact(name, upstream);
     const receipt = await step(key, clients[network], () => clients[network].wallet.deployContract({ ...contract, args }));
     if (!receipt.contractAddress) throw new Error(`Missing deployment address for ${key}`);
-    return getAddress(receipt.contractAddress);
+    return { address: getAddress(receipt.contractAddress), blockNumber: receipt.blockNumber };
+  }
+
+  async function deploy(...args) {
+    return (await deployReceipt(...args)).address;
   }
 
   async function call(key, network, address, name, functionName, args = [], upstream = false) {
@@ -110,9 +114,22 @@ export async function deploySuite({ clients, owner, agent, session, transport, s
     const proxy = useOmni ? getAddress(chain.proxy) : await deploy(prefix + 'proxy', side, 'DemoCallbackProxy', []);
     const usd = await deploy(prefix + 'usd', side, 'DemoToken', ['OneLimit Demo USDC', 'dUSDC', 6, 1_000_000n * unit]);
     const weth = await deploy(prefix + 'weth', side, 'DemoToken', ['OneLimit Demo WETH', 'dWETH', 18, parseEther('100')]);
-    const adapter = await deploy(prefix + 'adapter', side, 'UniswapV4Swap', [manager, usd, weth, 3000, 60]);
+    const { address: adapter, blockNumber: adapterBlock } = await deployReceipt(
+      prefix + 'adapter', side, 'UniswapV4Swap', [manager, usd, weth, 3000, 60],
+    );
     const { abi: adapterAbi } = await artifact('UniswapV4Swap');
-    const pool = await clients[side].public.readContract({ abi: adapterAbi, address: adapter, functionName: 'poolKey' });
+    let pool;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        pool = await clients[side].public.readContract({
+          abi: adapterAbi, address: adapter, functionName: 'poolKey', blockNumber: adapterBlock,
+        });
+        break;
+      } catch (error) {
+        if (attempt === 5) throw error;
+        await sleep(400);
+      }
+    }
     const usdFirst = pool.currency0.toLowerCase() === usd.toLowerCase();
     await call(prefix + 'initialize', side, manager, 'PoolManager', 'initialize', [pool, sqrtPriceX96(usdFirst)], true);
 
@@ -152,7 +169,7 @@ export async function deploySuite({ clients, owner, agent, session, transport, s
   return {
     schemaVersion: 1, session, transport, budgetId, cap: cap.toString(), owner, agent, chains: chainData,
     coordinator: activation ? {
-      id: networks.lasna.id, address: coordinator, system, fromBlock: activation.blockNumber.toString(),
+      id: networks.lasna.id, address: coordinator, system, callbackGas: callbackGas.toString(), fromBlock: activation.blockNumber.toString(),
       rpc: local ? clients.lasna.rpc : networks.lasna.rpc,
       explorer: local ? null : networks.lasna.explorer,
     } : null,

@@ -85,13 +85,18 @@ test('activity scans from the recent window and sorts canonical events with uniq
     ['unichain', [log('BudgetApplied', 1598n, 1, { transferId, outcome: 2 }), log('OrderFilled', 1599n, 0, { orderId: order.id })]],
   ]) {
     clients[side].public = {
+      chain: clients[side].chain,
       getBlockNumber: async () => 1600n,
       getLogs: async ({ fromBlock, toBlock, address: contract, events }) => {
-        assert.equal(fromBlock, 400n);
-        assert.equal(toBlock, 1600n);
+        if (side === 'base') {
+          assert.ok(fromBlock >= 400n && toBlock <= 1600n && toBlock - fromBlock < 200n);
+        } else {
+          assert.equal(fromBlock, 400n);
+          assert.equal(toBlock, 1600n);
+        }
         assert.equal(contract, clients[side].config.vault);
         assert.equal(events.some(({ name }) => name === 'Routed'), side === 'lasna');
-        return logs;
+        return logs.filter(({ blockNumber }) => blockNumber >= fromBlock && blockNumber <= toBlock);
       },
       getBlock: async () => ({ timestamp: 333n }),
     };

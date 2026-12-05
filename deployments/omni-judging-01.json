@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "session": "judging-01",
+  "transport": "omni",
+  "budgetId": "0x4c7619f352a8b84125819cf2e462f755eeaf6223ff307002228fdc7f57db9dc3",
+  "cap": "500000000",
+  "owner": "0x20Cf237C23aC340458Ef2d7810c5aEd353df5cd6",
+  "agent": "0x20Cf237C23aC340458Ef2d7810c5aEd353df5cd6",
+  "chains": {
+    "base": {
+      "id": 84532,
+      "vault": "0xEC84f9663949f716B826c995cd1D6b18c0BCB441",
+      "manager": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+      "proxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
+      "usd": "0xda092A411ea93aeF968e8B1d909450D62ca142a9",
+      "weth": "0x807316fe1e32645C4B4963FeB62364Fe11aaDcb6",
+      "adapter": "0x5b6EEd5d366704dd19420cC7C0b6022bC48D33F2",
+      "fromBlock": "67606696",
+      "initialAllowance": "300000000",
+      "rpc": "https://sepolia.base.org",
+      "explorer": "https://sepolia.basescan.org"
+    },
+    "unichain": {
+      "id": 1301,
+      "vault": "0xEC84f9663949f716B826c995cd1D6b18c0BCB441",
+      "manager": "0x00B036B58a818B1BC34d502D3fE730Db729e62AC",
+      "proxy": "0x775c9B990ADe401060B78D0e98684eEf8d2466C1",
+      "usd": "0xda092A411ea93aeF968e8B1d909450D62ca142a9",
+      "weth": "0x807316fe1e32645C4B4963FeB62364Fe11aaDcb6",
+      "adapter": "0x5b6EEd5d366704dd19420cC7C0b6022bC48D33F2",
+      "fromBlock": "69590850",
+      "initialAllowance": "200000000",
+      "rpc": "https://sepolia.unichain.org",
+      "explorer": "https://sepolia.uniscan.xyz"
+    }
+  },
+  "coordinator": {
+    "id": 5318007,
+    "address": "0xda092A411ea93aeF968e8B1d909450D62ca142a9",
+    "system": "0x8888888888888888888888888888888888888888",
+    "fromBlock": "9984817",
+    "rpc": "https://lasna-rpc.rnk.dev/",
+    "explorer": "https://lasna.reactscan.net"
+  }
+}

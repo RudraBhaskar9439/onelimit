@@ -1,4 +1,5 @@
-import { decodeEventLog, encodeFunctionData, getAddress, parseEther } from 'viem';
+import { BlockNotFoundError, TransactionReceiptNotFoundError, decodeEventLog, encodeFunctionData, getAddress, parseEther } from 'viem';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { artifact, confirmed, orderId } from './contracts.mjs';
 import { cap, networks, sides } from './networks.mjs';
 import { performance } from 'node:perf_hooks';
@@ -15,7 +16,19 @@ export function eventFrom(receipt, abi, name, address) {
 
 export async function chainPoint(client, receipt, phase, started) {
   const elapsedMs = Math.round(performance.now() - started);
-  const block = await client.public.getBlock({ blockHash: receipt.blockHash });
+  let block;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      if (attempt > 0) receipt = await client.public.getTransactionReceipt({ hash: receipt.transactionHash });
+      if (receipt.status !== 'success') throw new Error(`The canonical transaction reverted: ${receipt.transactionHash}`);
+      block = await client.public.getBlock({ blockNumber: receipt.blockNumber });
+      if (block.hash === receipt.blockHash) break;
+    } catch (error) {
+      if (!(error instanceof BlockNotFoundError || error instanceof TransactionReceiptNotFoundError)) throw error;
+    }
+    if (attempt === 7) throw new Error(`Unable to confirm the canonical block for ${receipt.transactionHash}`);
+    await sleep(400);
+  }
   return {
     phase,
     chain: client.public.chain.id,
